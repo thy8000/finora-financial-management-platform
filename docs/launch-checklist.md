@@ -7,7 +7,7 @@
 - [x] Build de produção.
 - [x] 87 testes unitários.
 - [x] 18 testes de integração.
-- [x] 23 testes E2E.
+- [x] 27 testes E2E.
 - [x] CI no GitHub Actions.
 - [x] Migrations versionadas.
 - [x] Seed de demonstração fictício.
