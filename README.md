@@ -7,9 +7,9 @@ serviços. O projeto centraliza receitas, despesas, contas, clientes, cobranças
 relatórios em uma aplicação multi-tenant, com foco em consistência financeira e
 segurança.
 
-> **Status:** Fases 1–6 implementadas: fundação, autenticação/organizações,
-> núcleo financeiro, clientes/cobranças, dashboard/relatórios e
-> Stripe/planos. A próxima etapa é qualidade e lançamento.
+> **Status:** Fases 1–7 implementadas: fundação, autenticação/organizações,
+> financeiro, cobranças, dashboard, Stripe/planos e qualidade/operação. O deploy
+> público depende de credenciais de hospedagem, banco e domínio.
 
 ## Stack
 
@@ -103,6 +103,22 @@ Senha:  Finora123!
 
 A organização demo usa o plano **Pro de demonstração** (sem cobrança Stripe)
 para exibir relatórios avançados, PDF e limites ampliados.
+
+## Screenshots
+
+| Dashboard                                       | Relatórios                                     |
+| ----------------------------------------------- | ---------------------------------------------- |
+| ![Dashboard](docs/screenshots/03-dashboard.png) | ![Relatórios](docs/screenshots/06-reports.png) |
+
+| Transações                                          | Assinatura                                     |
+| --------------------------------------------------- | ---------------------------------------------- |
+| ![Transações](docs/screenshots/04-transactions.png) | ![Assinatura](docs/screenshots/07-billing.png) |
+
+| Landing                                     | Mobile                                              |
+| ------------------------------------------- | --------------------------------------------------- |
+| ![Landing](docs/screenshots/01-landing.png) | ![Mobile](docs/screenshots/08-mobile-dashboard.png) |
+
+Todas as imagens estão em [`docs/screenshots`](docs/screenshots).
 
 ### Stripe em desenvolvimento
 
@@ -215,30 +231,43 @@ Se o banco não estiver acessível, o endpoint responde `503` com
 - Relatórios avançados e PDF restritos ao Pro; Free mantém relatórios básicos e CSV.
 - Conta demo em Pro de demonstração para portfólio.
 
+## Funcionalidades da Fase 7
+
+- Headers de segurança, CSP e HSTS condicionado a HTTPS.
+- Páginas de erro, `global-error`, loading e skeletons.
+- Logger estruturado em JSON com redação de campos sensíveis.
+- Instrumentação de startup.
+- Scripts de backup e restauração do PostgreSQL.
+- Guias de deploy, backup, checklist de lançamento e revisão de segurança.
+- `SECURITY.md` para reporte de vulnerabilidades.
+- Testes E2E de rotas privadas, headers, exportação autenticada e 404.
+- Screenshots de portfólio em `docs/screenshots`.
+
 ## Scripts
 
-| Comando                    | Descrição                                 |
-| -------------------------- | ----------------------------------------- |
-| `npm run dev`              | Gera o cliente Prisma e inicia o Next.js  |
-| `npm run build`            | Gera o cliente e compila para produção    |
-| `npm run start`            | Sobe o build de produção                  |
-| `npm run lint`             | ESLint                                    |
-| `npm run lint:fix`         | ESLint com correção                       |
-| `npm run typecheck`        | Prisma generate + TypeScript              |
-| `npm run format`           | Prettier                                  |
-| `npm run format:check`     | Verifica formatação                       |
-| `npm test`                 | Vitest (testes unitários)                 |
-| `npm run test:integration` | Vitest + PostgreSQL (integração)          |
-| `npm run test:all`         | Unitários + integração                    |
-| `npm run test:watch`       | Vitest em watch                           |
-| `npm run test:coverage`    | Cobertura com V8                          |
-| `npm run test:e2e`         | Playwright (Chromium)                     |
-| `npm run db:generate`      | Gera o Prisma Client                      |
-| `npm run db:setup`         | Cria o banco local `finora_dev` (Windows) |
-| `npm run db:migrate`       | Cria/aplica migration de desenvolvimento  |
-| `npm run db:deploy`        | Aplica migrations em produção             |
-| `npm run db:seed`          | Popula o banco com dados fictícios        |
-| `npm run db:studio`        | Prisma Studio                             |
+| Comando                    | Descrição                                  |
+| -------------------------- | ------------------------------------------ |
+| `npm run dev`              | Gera o cliente Prisma e inicia o Next.js   |
+| `npm run build`            | Gera o cliente e compila para produção     |
+| `npm run start`            | Sobe o build de produção                   |
+| `npm run lint`             | ESLint                                     |
+| `npm run lint:fix`         | ESLint com correção                        |
+| `npm run typecheck`        | Prisma generate + TypeScript               |
+| `npm run format`           | Prettier                                   |
+| `npm run format:check`     | Verifica formatação                        |
+| `npm test`                 | Vitest (testes unitários)                  |
+| `npm run test:integration` | Vitest + PostgreSQL (integração)           |
+| `npm run test:all`         | Unitários + integração                     |
+| `npm run test:watch`       | Vitest em watch                            |
+| `npm run test:coverage`    | Cobertura com V8                           |
+| `npm run test:e2e`         | Playwright (Chromium)                      |
+| `npm run db:generate`      | Gera o Prisma Client                       |
+| `npm run db:setup`         | Cria o banco local `finora_dev` (Windows)  |
+| `npm run db:migrate`       | Cria/aplica migration de desenvolvimento   |
+| `npm run db:deploy`        | Aplica migrations em produção              |
+| `npm run db:seed`          | Popula o banco com dados fictícios         |
+| `npm run db:backup`        | Gera backup custom do PostgreSQL (Windows) |
+| `npm run db:studio`        | Prisma Studio                              |
 
 Antes do primeiro `npm run test:e2e`:
 
@@ -303,9 +332,15 @@ finora/
 - [Arquitetura](docs/architecture.md)
 - [Banco de dados](docs/database.md)
 - [Segurança](docs/security.md)
+- [Revisão de segurança](docs/security-review.md)
 - [Regras de negócio](docs/business-rules.md)
 - [Testes](docs/testing.md)
+- [Ativação do Stripe](docs/stripe-setup.md)
+- [Deploy](docs/deployment.md)
+- [Backup e recuperação](docs/backup-and-recovery.md)
+- [Checklist de lançamento](docs/launch-checklist.md)
 - [Decisões arquiteturais (ADRs)](docs/adr/)
+- [Política de segurança](SECURITY.md)
 - [Planejamento técnico completo](docs/finora-planejamento-tecnico.md)
 
 ## Roadmap
@@ -320,7 +355,9 @@ finora/
       totais/parciais e idempotência.
 - [x] **Fase 5 — Dashboard e relatórios:** indicadores, gráficos, CSV e PDF.
 - [x] **Fase 6 — Stripe e planos:** checkout, webhooks e entitlements.
-- [ ] **Fase 7 — Qualidade e lançamento:** segurança, E2E, deploy e demo.
+- [x] **Fase 7 — Qualidade:** segurança, headers/CSP, erros, logs, backups,
+      documentação, screenshots e checklist de lançamento.
+- [ ] **Deploy público:** depende de credenciais de hospedagem, banco e domínio.
 
 ## Segurança
 

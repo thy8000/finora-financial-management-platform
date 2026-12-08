@@ -121,6 +121,14 @@ integração é skipped.
   - conta demo em Pro com uso e comparativo de planos;
   - organização Free sem PDF e com CTA de upgrade.
 
+**Fase 7**
+
+- Rotas privadas redirecionam sem sessão.
+- Exportação CSV retorna 401 sem autenticação.
+- Headers de segurança e CSP presentes.
+- Página 404 amigável.
+- Revisão de segurança, deploy, backup e checklist de lançamento documentados.
+
 ## Requisitos dos testes E2E
 
 Os testes E2E de autenticação e do núcleo financeiro precisam de banco migrado e
@@ -133,7 +141,7 @@ npm run db:seed
 
 Quando `/api/health` responde `503`, os testes E2E são skipped.
 
-Cobertura atual: 87 testes unitários, 18 de integração e 23 E2E.
+Cobertura atual: 87 testes unitários, 18 de integração e 27 E2E.
 
 ## Casos críticos planejados
 

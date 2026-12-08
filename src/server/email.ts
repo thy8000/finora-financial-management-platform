@@ -3,6 +3,7 @@ import "server-only";
 import { Resend } from "resend";
 
 import { env } from "@/config/env";
+import { logger } from "@/lib/logger";
 
 type SendEmailInput = {
   to: string;
@@ -40,7 +41,10 @@ export async function sendEmail({
   });
 
   if (error) {
-    console.error(`[email] Falha ao enviar "${subject}": ${error.name}`);
+    logger.error("email.send.failed", {
+      event: "email.send",
+      error: error.name,
+    });
     return { sent: false };
   }
 

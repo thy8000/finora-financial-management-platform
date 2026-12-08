@@ -23,6 +23,7 @@
     "db:migrate": "prisma migrate dev && prisma generate",
     "db:deploy": "prisma migrate deploy && prisma generate",
     "db:seed": "prisma generate && prisma db seed",
+    "db:backup": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/backup-db.ps1",
     "db:studio": "prisma studio"
   },
   "dependencies": {

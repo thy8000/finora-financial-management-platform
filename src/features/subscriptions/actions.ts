@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 
 import { env } from "@/config/env";
 import { getProPriceId, getStripe, isStripeConfigured } from "@/lib/stripe";
+import { logger } from "@/lib/logger";
 import { prisma } from "@/lib/prisma";
 import { requireActiveOrganization } from "@/server/organizations/active";
 import { can } from "@/server/permissions";
@@ -92,10 +93,10 @@ export async function createCheckoutSessionAction(
 
     checkoutUrl = session.url;
   } catch (error) {
-    console.error(
-      "[stripe] Falha ao criar checkout:",
-      error instanceof Error ? error.name : "erro desconhecido",
-    );
+    logger.error("stripe.checkout.failed", {
+      organizationId: context.organization.id,
+      error,
+    });
     return {
       status: "error",
       message: "Não foi possível iniciar o checkout. Tente novamente.",
@@ -148,10 +149,10 @@ export async function createPortalSessionAction(
     });
     portalUrl = session.url;
   } catch (error) {
-    console.error(
-      "[stripe] Falha ao criar portal:",
-      error instanceof Error ? error.name : "erro desconhecido",
-    );
+    logger.error("stripe.portal.failed", {
+      organizationId: context.organization.id,
+      error,
+    });
     return {
       status: "error",
       message: "Não foi possível abrir o portal de cobrança.",

@@ -4,6 +4,7 @@ import type Stripe from "stripe";
 import { env } from "@/config/env";
 import { syncSubscriptionFromStripe } from "@/features/subscriptions/stripe-sync";
 import { getStripe } from "@/lib/stripe";
+import { logger } from "@/lib/logger";
 import { prisma } from "@/lib/prisma";
 
 export const dynamic = "force-dynamic";
@@ -116,6 +117,11 @@ export async function POST(request: Request) {
       data: { status: "PROCESSED", processedAt: new Date() },
     });
 
+    logger.info("stripe.webhook.processed", {
+      eventId: event.id,
+      eventType: event.type,
+    });
+
     return NextResponse.json({ received: true });
   } catch (error) {
     await prisma.processedWebhookEvent.update({
@@ -132,6 +138,12 @@ export async function POST(request: Request) {
             ? error.message.slice(0, 500)
             : "Erro desconhecido",
       },
+    });
+
+    logger.error("stripe.webhook.failed", {
+      eventId: event.id,
+      eventType: event.type,
+      error,
     });
 
     return NextResponse.json(
