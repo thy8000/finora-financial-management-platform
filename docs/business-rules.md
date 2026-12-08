@@ -63,6 +63,13 @@
 - O aceite exige que o usuário autenticado tenha o mesmo e-mail do convite.
 - O papel do `OWNER` não pode ser alterado; administradores só podem convidar
   membros, não outros administradores.
+- O proprietário pode remover administradores e membros, mas não a si mesmo nem
+  outro proprietário.
+- A transferência de propriedade rebaixa o proprietário atual para `ADMIN` e
+  promove o membro escolhido para `OWNER`.
+- O arquivamento exige confirmação pelo nome da organização, preserva o
+  histórico financeiro e remove a organização das organizações ativas.
+- CPF/CNPJ, quando informado, precisa ser válido.
 
 ## Limites de plano
 

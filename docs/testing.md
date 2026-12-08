@@ -13,11 +13,18 @@
 
 ```bash
 npm test
+npm run test:integration
+npm run test:all
 npm run test:watch
 npm run test:coverage
 npx playwright install chromium
 npm run test:e2e
 ```
+
+`npm test` roda apenas `tests/unit`. Os testes de integração usam
+`TEST_DATABASE_URL` quando definida e, caso contrário, `DATABASE_URL`; eles criam
+e removem os próprios dados. Quando o banco não está disponível, a suíte de
+integração é skipped.
 
 ## O que já está coberto
 
@@ -33,11 +40,28 @@ npm run test:e2e
 
 - Hash bcrypt, verificação de senha, salts únicos e hash inválido.
 - Normalização de slug, acentos, pontuação e limite de tamanho.
+- Validação e formatação de CPF/CNPJ.
 - Matriz RBAC de `OWNER`, `ADMIN` e `MEMBER`.
 - Schemas de cadastro, login e reset (senha fraca, confirmação, e-mail).
-- Login com a conta demo, cadastro, onboarding e criação de organização (E2E).
-- Fluxos manuais validados: convite/aceite, verificação de e-mail, reset de
-  senha e revogação de sessão antiga via `tokenVersion`.
+- Testes de integração contra PostgreSQL:
+  - consultas isoladas por `organizationId`;
+  - FK composta rejeitando conta de outro tenant;
+  - fallback da organização ativa quando o cookie aponta para outro tenant;
+  - organização arquivada ignorada na resolução.
+- E2E:
+  - login com a conta demo;
+  - cadastro, onboarding e criação de organização;
+  - cookie manipulado para outro tenant;
+  - organização arquivada;
+  - convite aceito;
+  - convite reenviado, cancelado e auditado;
+  - verificação de e-mail e banner removido;
+  - reutilização de token de verificação bloqueada;
+  - reset de senha e login com a nova senha;
+  - remoção de membro;
+  - transferência de propriedade;
+  - encerramento de todas as sessões;
+  - arquivamento da organização.
 
 ## Requisitos dos testes E2E
 
@@ -83,11 +107,21 @@ tests/
 ├── setup.ts
 ├── unit/
 │   ├── lib/
+│   ├── features/
 │   └── components/
 ├── integration/
+│   ├── helpers/
+│   └── multi-tenancy.test.ts
 └── e2e/
+    ├── helpers/
+    ├── auth.spec.ts
+    ├── auth-recovery.spec.ts
+    ├── invitations.spec.ts
+    ├── members.spec.ts
+    ├── multi-tenancy.spec.ts
+    ├── organization-archive.spec.ts
+    └── sessions.spec.ts
 ```
 
-Testes de integração com banco usarão um banco separado (`finora_test`) e
-`prisma migrate deploy` antes da suíte. A configuração será adicionada junto com
-o primeiro service transacional da Fase 3.
+O CI em `.github/workflows/ci.yml` sobe um PostgreSQL 18, aplica migrations,
+roda unitários, integração, build e E2E com seed.

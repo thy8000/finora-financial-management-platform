@@ -52,6 +52,7 @@ export function OrganizationSettingsForm({
           <Input
             id="document"
             name="document"
+            placeholder="00.000.000/0000-00"
             defaultValue={defaultValues.document}
             disabled={!canEdit}
           />

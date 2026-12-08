@@ -7,8 +7,11 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
+import { InvitationActions } from "@/features/organizations/components/invitation-actions";
 import { InviteMemberForm } from "@/features/organizations/components/invite-member-form";
 import { MemberRoleForm } from "@/features/organizations/components/member-role-form";
+import { RemoveMemberButton } from "@/features/organizations/components/remove-member-button";
+import { TransferOwnershipForm } from "@/features/organizations/components/transfer-ownership-form";
 import { formatDate } from "@/lib/format";
 import { prisma } from "@/lib/prisma";
 import { cn } from "@/lib/utils";
@@ -31,7 +34,16 @@ const ROLE_CLASSES = {
 export default async function MembersSettingsPage() {
   const { organization, membership, user } = await requireActiveOrganization();
 
-  const [members, pendingInvitations] = await Promise.all([
+  await prisma.invitation.updateMany({
+    where: {
+      organizationId: organization.id,
+      status: "PENDING",
+      expiresAt: { lte: new Date() },
+    },
+    data: { status: "EXPIRED" },
+  });
+
+  const [members, invitations] = await Promise.all([
     prisma.membership.findMany({
       where: { organizationId: organization.id },
       include: {
@@ -44,13 +56,13 @@ export default async function MembersSettingsPage() {
     prisma.invitation.findMany({
       where: {
         organizationId: organization.id,
-        status: "PENDING",
-        expiresAt: { gt: new Date() },
+        status: { in: ["PENDING", "EXPIRED"] },
       },
       select: {
         id: true,
         email: true,
         role: true,
+        status: true,
         expiresAt: true,
         createdAt: true,
       },
@@ -61,6 +73,13 @@ export default async function MembersSettingsPage() {
   const canInvite = can(membership.role, "members:invite");
   const canManage = can(membership.role, "members:manage");
   const canInviteAdmin = membership.role === "OWNER";
+  const transferTargets = members
+    .filter((member) => member.id !== membership.id)
+    .map((member) => ({
+      id: member.id,
+      name: member.user.name,
+      email: member.user.email,
+    }));
 
   return (
     <div className="mx-auto max-w-4xl space-y-6">
@@ -99,8 +118,8 @@ export default async function MembersSettingsPage() {
           </CardTitle>
           <CardDescription>
             {canManage
-              ? "Como proprietário, você pode alterar papéis de administradores e membros."
-              : "Apenas o proprietário pode alterar papéis."}
+              ? "Como proprietário, você pode alterar papéis, remover membros e transferir a propriedade."
+              : "Apenas o proprietário pode alterar papéis e remover membros."}
           </CardDescription>
         </CardHeader>
         <CardContent>
@@ -127,7 +146,7 @@ export default async function MembersSettingsPage() {
                     </p>
                   </div>
 
-                  <div className="flex items-center gap-3">
+                  <div className="flex flex-wrap items-center gap-3">
                     {member.role === "OWNER" || !canManage ? (
                       <span
                         className={cn(
@@ -138,10 +157,16 @@ export default async function MembersSettingsPage() {
                         {ROLE_LABELS[member.role]}
                       </span>
                     ) : (
-                      <MemberRoleForm
-                        membershipId={member.id}
-                        currentRole={member.role}
-                      />
+                      <>
+                        <MemberRoleForm
+                          membershipId={member.id}
+                          currentRole={member.role}
+                        />
+                        <RemoveMemberButton
+                          membershipId={member.id}
+                          memberEmail={member.user.email}
+                        />
+                      </>
                     )}
                   </div>
                 </li>
@@ -151,41 +176,64 @@ export default async function MembersSettingsPage() {
         </CardContent>
       </Card>
 
-      {pendingInvitations.length > 0 ? (
+      {invitations.length > 0 ? (
         <Card>
           <CardHeader>
             <CardTitle className="flex items-center gap-2 text-base">
               <Mail className="size-4 text-primary" aria-hidden="true" />
-              Convites pendentes ({pendingInvitations.length})
+              Convites ({invitations.length})
             </CardTitle>
             <CardDescription>
-              Convites que ainda não foram aceitos.
+              Convites pendentes ou expirados. Reenviar gera um novo link.
             </CardDescription>
           </CardHeader>
           <CardContent>
             <ul className="divide-y divide-border/60">
-              {pendingInvitations.map((invitation) => (
+              {invitations.map((invitation) => (
                 <li
                   key={invitation.id}
-                  className="flex flex-col gap-2 py-3 first:pt-0 last:pb-0 sm:flex-row sm:items-center sm:justify-between"
+                  className="flex flex-col gap-3 py-3 first:pt-0 last:pb-0 sm:flex-row sm:items-center sm:justify-between"
                 >
-                  <div>
-                    <p className="text-sm">{invitation.email}</p>
+                  <div className="min-w-0">
+                    <p className="truncate text-sm">{invitation.email}</p>
                     <p className="text-xs text-muted-foreground">
-                      Expira em {formatDate(invitation.expiresAt)}
+                      {invitation.status === "EXPIRED"
+                        ? `Expirou em ${formatDate(invitation.expiresAt)}`
+                        : `Expira em ${formatDate(invitation.expiresAt)}`}
                     </p>
                   </div>
-                  <span
-                    className={cn(
-                      "w-fit rounded-full border px-2.5 py-1 text-xs font-medium",
-                      ROLE_CLASSES[invitation.role],
-                    )}
-                  >
-                    {ROLE_LABELS[invitation.role]}
-                  </span>
+
+                  <div className="flex flex-wrap items-center gap-3">
+                    <span
+                      className={cn(
+                        "w-fit rounded-full border px-2.5 py-1 text-xs font-medium",
+                        ROLE_CLASSES[invitation.role],
+                      )}
+                    >
+                      {ROLE_LABELS[invitation.role]}
+                    </span>
+                    {canInvite ? (
+                      <InvitationActions invitationId={invitation.id} />
+                    ) : null}
+                  </div>
                 </li>
               ))}
             </ul>
+          </CardContent>
+        </Card>
+      ) : null}
+
+      {canManage ? (
+        <Card>
+          <CardHeader>
+            <CardTitle className="text-base">Transferir propriedade</CardTitle>
+            <CardDescription>
+              O novo proprietário passa a controlar papéis, convites e
+              arquivamento. Você se torna administrador.
+            </CardDescription>
+          </CardHeader>
+          <CardContent>
+            <TransferOwnershipForm members={transferTargets} />
           </CardContent>
         </Card>
       ) : null}

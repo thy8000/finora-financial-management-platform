@@ -4,6 +4,7 @@ import {
   formatCompactNumber,
   formatCurrency,
   formatDate,
+  formatDateTime,
   formatLongDate,
   parseCivilDate,
 } from "@/lib/format";
@@ -55,6 +56,19 @@ describe("date formatting", () => {
 
   it("retorna travessão para datas inválidas", () => {
     expect(formatDate("data-invalida")).toBe("—");
+  });
+});
+
+describe("formatDateTime", () => {
+  it("formata data e hora em pt-BR", () => {
+    const formatted = formatDateTime("2026-12-04T18:30:00.000Z");
+
+    expect(formatted).toContain("04/12/2026");
+    expect(formatted).toContain("15:30");
+  });
+
+  it("retorna travessão para data inválida", () => {
+    expect(formatDateTime("data-invalida")).toBe("—");
   });
 });
 

@@ -1,4 +1,4 @@
-import { Building2 } from "lucide-react";
+import { Building2, ShieldAlert } from "lucide-react";
 
 import {
   Card,
@@ -7,6 +7,7 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
+import { ArchiveOrganizationForm } from "@/features/organizations/components/archive-organization-form";
 import { OrganizationSettingsForm } from "@/features/organizations/components/organization-settings-form";
 import { formatDate } from "@/lib/format";
 import { requireActiveOrganization } from "@/server/organizations/active";
@@ -15,6 +16,7 @@ import { can } from "@/server/permissions";
 export default async function OrganizationSettingsPage() {
   const { organization, membership } = await requireActiveOrganization();
   const canEdit = can(membership.role, "organization:update");
+  const canDelete = can(membership.role, "organization:delete");
 
   return (
     <div className="mx-auto max-w-3xl space-y-6">
@@ -79,6 +81,24 @@ export default async function OrganizationSettingsPage() {
           </div>
         </CardContent>
       </Card>
+
+      {canDelete ? (
+        <Card className="border-destructive/30">
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2 text-base text-destructive">
+              <ShieldAlert className="size-4" aria-hidden="true" />
+              Zona de risco
+            </CardTitle>
+            <CardDescription>
+              Arquivar encerra o acesso à organização. Os dados financeiros são
+              preservados e não são apagados.
+            </CardDescription>
+          </CardHeader>
+          <CardContent>
+            <ArchiveOrganizationForm organizationName={organization.name} />
+          </CardContent>
+        </Card>
+      ) : null}
     </div>
   );
 }

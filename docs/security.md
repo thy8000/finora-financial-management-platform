@@ -28,6 +28,8 @@ Nunca colocar segredos em `NEXT_PUBLIC_*`. A única variável pública prevista 
 - Rate limiting em login, cadastro, recuperação, verificação e convites.
 - Cookies `HttpOnly`, `SameSite=Lax` e `Secure` em produção.
 - Revogação de sessões antigas via `tokenVersion` após troca de senha.
+- A página `/settings/security` permite encerrar todas as sessões, invalidando
+  qualquer JWT emitido anteriormente.
 - Google OAuth é opcional e só é habilitado quando as credenciais existem.
 
 O rate limiting atual é em memória (`src/server/rate-limit.ts`), adequado para
@@ -50,9 +52,27 @@ prova de autorização.
 
 ## Auditoria
 
-`AuditLog` registra criação/edição da organização, convites, alteração de papéis
-e aceite de convite. O `metadata` não deve conter senhas, tokens ou dados
-pessoais desnecessários.
+`AuditLog` registra criação/edição/arquivamento da organização, convites,
+alteração de papéis, remoção de membros, transferência de propriedade, aceite de
+convite e encerramento de sessões. O `metadata` não deve conter senhas, tokens
+ou dados pessoais desnecessários. A tela `/settings/audit` exibe as últimas 100
+ações para `OWNER` e `ADMIN`.
+
+## Arquivamento de organização
+
+- Apenas o `OWNER` pode arquivar.
+- O nome da organização precisa ser digitado para confirmar.
+- `archivedAt` preserva os dados financeiros e remove a organização das
+  organizações ativas.
+- A organização ativa e o onboarding ignoram organizações arquivadas.
+- A ação é registrada em `AuditLog`.
+
+## CPF/CNPJ
+
+Documentos informados são validados por dígito verificador em
+`src/lib/document.ts`. A validação é aplicada aos dados da organização e será
+aplicada aos clientes na Fase 4. Números de teste/documentos fictícios são usados
+no seed.
 
 ## RBAC
 

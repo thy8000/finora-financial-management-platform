@@ -7,6 +7,7 @@ import { cache } from "react";
 
 import { auth } from "@/auth";
 import { prisma } from "@/lib/prisma";
+import { pickActiveMembership } from "@/server/organizations/resolve";
 
 export const ACTIVE_ORGANIZATION_COOKIE = "finora_org";
 
@@ -52,7 +53,10 @@ export const getActiveOrganization = cache(
     )?.value;
 
     const memberships = await prisma.membership.findMany({
-      where: { userId: session.user.id },
+      where: {
+        userId: session.user.id,
+        organization: { archivedAt: null },
+      },
       include: {
         organization: {
           select: {
@@ -75,10 +79,14 @@ export const getActiveOrganization = cache(
       return null;
     }
 
-    const membership =
-      memberships.find(
-        (item) => item.organizationId === selectedOrganizationId,
-      ) ?? memberships[0];
+    const membership = pickActiveMembership(
+      memberships,
+      selectedOrganizationId,
+    );
+
+    if (!membership) {
+      return null;
+    }
 
     return {
       user: session.user,
@@ -122,4 +130,9 @@ export async function setActiveOrganizationCookie(
     path: "/",
     maxAge: 60 * 60 * 24 * 30,
   });
+}
+
+export async function clearActiveOrganizationCookie(): Promise<void> {
+  const cookieStore = await cookies();
+  cookieStore.delete(ACTIVE_ORGANIZATION_COOKIE);
 }

@@ -79,6 +79,17 @@ simples podem usar Prisma diretamente no serviço, sempre no servidor.
 7. Server Actions de organização validam RBAC antes de gravar e registram
    `AuditLog`.
 
+## Sessões, organização ativa e auditoria
+
+- `getActiveOrganization` lê o cookie `finora_org`, carrega apenas memberships de
+  organizações não arquivadas e usa `pickActiveMembership` para fallback seguro.
+- `settings/security` permite encerrar todas as sessões incrementando
+  `tokenVersion`.
+- `settings/audit` lista as últimas 100 ações da organização para `OWNER` e
+  `ADMIN`.
+- Ações de organização, membros, convites e sessões registram `AuditLog` na
+  mesma transação de banco quando aplicável.
+
 ## Fluxo de uma operação privada
 
 1. Server Action recebe o comando.

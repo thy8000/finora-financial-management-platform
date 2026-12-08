@@ -1,5 +1,7 @@
 # Finora
 
+[![CI](https://github.com/thy8000/finora-financial-management-platform/actions/workflows/ci.yml/badge.svg)](https://github.com/thy8000/finora-financial-management-platform/actions/workflows/ci.yml)
+
 Plataforma SaaS de gestão financeira para pequenas empresas e prestadores de
 serviços. O projeto centraliza receitas, despesas, contas, clientes, cobranças e
 relatórios em uma aplicação multi-tenant, com foco em consistência financeira e
@@ -126,36 +128,42 @@ Se o banco não estiver acessível, o endpoint responde `503` com
 - Criação de organização no onboarding, com categorias padrão.
 - Múltiplas organizações por usuário e troca de organização ativa.
 - Convite de membros por e-mail, com expiração de 7 dias.
+- Reenvio e cancelamento de convites, com atualização de expirados.
 - Aceite de convite e criação de membership.
 - RBAC com papéis `OWNER`, `ADMIN` e `MEMBER`.
-- Edição dos dados da organização.
-- Listagem de membros e alteração de papéis pelo proprietário.
+- Edição, arquivamento e transferência de propriedade da organização.
+- Remoção de membros e alteração de papéis.
 - Rate limiting em login, cadastro, recuperação e convites.
-- Auditoria de criação/edição da organização, convites e papéis.
+- Encerramento de todas as sessões (“sair de todos os dispositivos”).
+- Auditoria de criação/edição/arquivamento da organização, convites, papéis,
+  remoções, transferência de propriedade e sessões.
+- Validação de CPF/CNPJ quando informado.
 - Seed com transações, contas, clientes e cobrança fictícios.
 
 ## Scripts
 
-| Comando                 | Descrição                                 |
-| ----------------------- | ----------------------------------------- |
-| `npm run dev`           | Gera o cliente Prisma e inicia o Next.js  |
-| `npm run build`         | Gera o cliente e compila para produção    |
-| `npm run start`         | Sobe o build de produção                  |
-| `npm run lint`          | ESLint                                    |
-| `npm run lint:fix`      | ESLint com correção                       |
-| `npm run typecheck`     | Prisma generate + TypeScript              |
-| `npm run format`        | Prettier                                  |
-| `npm run format:check`  | Verifica formatação                       |
-| `npm test`              | Vitest (unitários e integração)           |
-| `npm run test:watch`    | Vitest em watch                           |
-| `npm run test:coverage` | Cobertura com V8                          |
-| `npm run test:e2e`      | Playwright (Chromium)                     |
-| `npm run db:generate`   | Gera o Prisma Client                      |
-| `npm run db:setup`      | Cria o banco local `finora_dev` (Windows) |
-| `npm run db:migrate`    | Cria/aplica migration de desenvolvimento  |
-| `npm run db:deploy`     | Aplica migrations em produção             |
-| `npm run db:seed`       | Popula o banco com dados fictícios        |
-| `npm run db:studio`     | Prisma Studio                             |
+| Comando                    | Descrição                                 |
+| -------------------------- | ----------------------------------------- |
+| `npm run dev`              | Gera o cliente Prisma e inicia o Next.js  |
+| `npm run build`            | Gera o cliente e compila para produção    |
+| `npm run start`            | Sobe o build de produção                  |
+| `npm run lint`             | ESLint                                    |
+| `npm run lint:fix`         | ESLint com correção                       |
+| `npm run typecheck`        | Prisma generate + TypeScript              |
+| `npm run format`           | Prettier                                  |
+| `npm run format:check`     | Verifica formatação                       |
+| `npm test`                 | Vitest (testes unitários)                 |
+| `npm run test:integration` | Vitest + PostgreSQL (integração)          |
+| `npm run test:all`         | Unitários + integração                    |
+| `npm run test:watch`       | Vitest em watch                           |
+| `npm run test:coverage`    | Cobertura com V8                          |
+| `npm run test:e2e`         | Playwright (Chromium)                     |
+| `npm run db:generate`      | Gera o Prisma Client                      |
+| `npm run db:setup`         | Cria o banco local `finora_dev` (Windows) |
+| `npm run db:migrate`       | Cria/aplica migration de desenvolvimento  |
+| `npm run db:deploy`        | Aplica migrations em produção             |
+| `npm run db:seed`          | Popula o banco com dados fictícios        |
+| `npm run db:studio`        | Prisma Studio                             |
 
 Antes do primeiro `npm run test:e2e`:
 
@@ -166,6 +174,22 @@ npx playwright install chromium
 Os testes E2E de autenticação exigem banco migrado e seed. Quando o
 `/api/health` responde `503`, eles são marcados como skipped.
 
+Os testes de integração usam `TEST_DATABASE_URL` quando definida; caso contrário,
+usam `DATABASE_URL` e limpam os próprios dados. Eles criam usuários e
+organizações temporários com e-mails únicos.
+
+## CI
+
+O workflow [`.github/workflows/ci.yml`](.github/workflows/ci.yml) roda em cada
+push/PR com PostgreSQL 18:
+
+- lint e formatação;
+- typecheck;
+- testes unitários;
+- testes de integração;
+- build;
+- seed e testes E2E com Playwright.
+
 ## Estrutura
 
 ```text
@@ -175,7 +199,7 @@ finora/
 ├── src/
 │   ├── app/                 # rotas (App Router)
 │   │   ├── (auth)/          # login, cadastro, recuperação e reset
-│   │   ├── (dashboard)/     # dashboard, organização e membros
+│   │   ├── (dashboard)/     # dashboard, organização, membros, segurança e auditoria
 │   │   ├── api/auth/        # Auth.js e verificação de e-mail
 │   │   ├── api/health/      # healthcheck do banco
 │   │   ├── invitations/     # aceite de convite
@@ -187,12 +211,12 @@ finora/
 │   │   └── ui/              # shadcn/ui
 │   ├── config/              # validação de env
 │   ├── features/            # auth, organizations e dashboard
-│   ├── lib/                 # prisma, password, tokens, slug, formatação
+│   ├── lib/                 # prisma, password, tokens, slug, CPF/CNPJ, formatação
 │   ├── server/              # auth, permissões, organizações, e-mail
 │   └── generated/prisma/    # cliente gerado (não versionado)
 ├── tests/
 │   ├── unit/                # lógica, RBAC, schemas e componentes
-│   ├── integration/         # banco e serviços
+│   ├── integration/         # banco, FKs e isolamento multi-tenant
 │   └── e2e/                 # Playwright
 └── docs/                    # arquitetura, segurança, ADRs
 ```

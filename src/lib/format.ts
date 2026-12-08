@@ -17,6 +17,15 @@ const LONG_DATE = new Intl.DateTimeFormat("pt-BR", {
   timeZone: "America/Sao_Paulo",
 });
 
+const DATE_TIME = new Intl.DateTimeFormat("pt-BR", {
+  day: "2-digit",
+  month: "2-digit",
+  year: "numeric",
+  hour: "2-digit",
+  minute: "2-digit",
+  timeZone: "America/Sao_Paulo",
+});
+
 const COMPACT_NUMBER = new Intl.NumberFormat("pt-BR", {
   notation: "compact",
   maximumFractionDigits: 1,
@@ -61,6 +70,11 @@ export function formatDate(value: string | Date): string {
 export function formatLongDate(value: string | Date): string {
   const date = parseCivilDate(value);
   return Number.isNaN(date.getTime()) ? "—" : LONG_DATE.format(date);
+}
+
+export function formatDateTime(value: string | Date): string {
+  const date = value instanceof Date ? value : new Date(value);
+  return Number.isNaN(date.getTime()) ? "—" : DATE_TIME.format(date);
 }
 
 export function formatCompactNumber(value: number): string {

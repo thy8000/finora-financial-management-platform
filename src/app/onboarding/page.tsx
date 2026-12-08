@@ -14,7 +14,10 @@ export default async function OnboardingPage() {
   }
 
   const existingMembership = await prisma.membership.findFirst({
-    where: { userId: session.user.id },
+    where: {
+      userId: session.user.id,
+      organization: { archivedAt: null },
+    },
     select: { id: true },
   });
 

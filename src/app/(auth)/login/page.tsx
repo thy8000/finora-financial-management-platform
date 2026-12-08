@@ -48,6 +48,11 @@ export default async function LoginPage({ searchParams }: LoginPageProps) {
       status: "error",
       message: "O link de verificação é inválido ou expirou.",
     };
+  } else if (firstValue(params.revoked) === "1") {
+    notice = {
+      status: "success",
+      message: "Todas as sessões foram encerradas. Entre novamente.",
+    };
   } else if (params.error) {
     notice = {
       status: "error",

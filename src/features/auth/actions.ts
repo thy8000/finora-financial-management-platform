@@ -21,6 +21,7 @@ import {
   verificationEmail,
 } from "@/server/email";
 import { checkRateLimit } from "@/server/rate-limit";
+import { getActiveOrganization } from "@/server/organizations/active";
 import { initialActionState, type ActionState } from "@/types/actions";
 
 const HOUR = 60 * 60 * 1000;
@@ -405,4 +406,38 @@ export async function resendVerificationAction(
 
 export async function logoutAction(): Promise<void> {
   await signOut({ redirectTo: "/login" });
+}
+
+export async function revokeAllSessionsAction(): Promise<void> {
+  const session = await auth();
+
+  if (!session?.user?.id) {
+    redirect("/login");
+  }
+
+  const context = await getActiveOrganization();
+  const now = new Date();
+
+  await prisma.$transaction([
+    prisma.user.update({
+      where: { id: session.user.id },
+      data: { tokenVersion: { increment: 1 } },
+    }),
+    ...(context
+      ? [
+          prisma.auditLog.create({
+            data: {
+              organizationId: context.organization.id,
+              userId: session.user.id,
+              action: "auth.sessions.revoke",
+              entity: "User",
+              entityId: session.user.id,
+              metadata: { revokedAt: now.toISOString() },
+            },
+          }),
+        ]
+      : []),
+  ]);
+
+  await signOut({ redirectTo: "/login?revoked=1" });
 }

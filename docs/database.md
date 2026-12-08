@@ -81,6 +81,11 @@ para uma evolução.
   regra explícita.
 - `ProcessedWebhookEvent` tem `@@unique([provider, externalEventId])`.
 - `AuthToken` e `Invitation` armazenam apenas `tokenHash`, nunca o token puro.
+- `Invitation` expirado é atualizado para `EXPIRED` antes de listar os convites;
+  o aceite também valida `expiresAt` e `status`.
+- `Organization.archivedAt` remove a organização da lista de organizações ativas
+  sem apagar dados financeiros.
+- CPF/CNPJ é validado no domínio antes de persistir.
 
 ## Checks no banco
 
@@ -108,6 +113,8 @@ issueDate`.
 | `Transaction`  | `[organizationId, categoryId]`      |
 | `Invoice`      | `[organizationId, dueDate]`         |
 | `Invoice`      | `[organizationId, status]`          |
+| `Invitation`   | `[organizationId, status]`          |
+| `Invitation`   | `[email]`                           |
 | `AuditLog`     | `[organizationId, createdAt]`       |
 
 Revisar com consultas reais e `EXPLAIN ANALYZE`; evitar indexação excessiva.

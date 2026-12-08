@@ -9,8 +9,12 @@ import { z } from "zod";
 import { env } from "@/config/env";
 import { DEFAULT_CATEGORIES } from "@/features/organizations/default-categories";
 import {
+  archiveOrganizationSchema,
   createOrganizationSchema,
   inviteMemberSchema,
+  invitationActionSchema,
+  removeMemberSchema,
+  transferOwnershipSchema,
   updateMemberRoleSchema,
   updateOrganizationSchema,
 } from "@/features/organizations/schemas";
@@ -18,6 +22,7 @@ import { prisma } from "@/lib/prisma";
 import { slugify } from "@/lib/slug";
 import { generateToken, hashToken } from "@/lib/tokens";
 import {
+  clearActiveOrganizationCookie,
   requireActiveOrganization,
   setActiveOrganizationCookie,
 } from "@/server/organizations/active";
@@ -391,6 +396,347 @@ export async function updateMemberRoleAction(
   revalidatePath("/settings/members");
 
   return { status: "success", message: "Papel atualizado." };
+}
+
+export async function removeMemberAction(
+  _previousState: ActionState,
+  formData: FormData,
+): Promise<ActionState> {
+  const context = await requireActiveOrganization();
+
+  if (!can(context.membership.role, "members:manage")) {
+    return {
+      status: "error",
+      message: "Apenas o proprietário pode remover membros.",
+    };
+  }
+
+  const parsed = removeMemberSchema.safeParse(Object.fromEntries(formData));
+
+  if (!parsed.success) {
+    return { status: "error", message: "Membro inválido." };
+  }
+
+  const target = await prisma.membership.findFirst({
+    where: {
+      id: parsed.data.membershipId,
+      organizationId: context.organization.id,
+    },
+    select: {
+      id: true,
+      role: true,
+      userId: true,
+      user: { select: { email: true } },
+    },
+  });
+
+  if (!target) {
+    return { status: "error", message: "Membro não encontrado." };
+  }
+
+  if (target.role === "OWNER") {
+    return {
+      status: "error",
+      message:
+        "O proprietário não pode ser removido. Transfira a propriedade antes.",
+    };
+  }
+
+  await prisma.$transaction([
+    prisma.membership.delete({ where: { id: target.id } }),
+    prisma.auditLog.create({
+      data: {
+        organizationId: context.organization.id,
+        userId: context.user.id,
+        action: "member.remove",
+        entity: "Membership",
+        entityId: target.id,
+        metadata: {
+          email: target.user.email,
+          role: target.role,
+        },
+      },
+    }),
+  ]);
+
+  revalidatePath("/settings/members");
+
+  return { status: "success", message: "Membro removido da organização." };
+}
+
+export async function transferOwnershipAction(
+  _previousState: ActionState,
+  formData: FormData,
+): Promise<ActionState> {
+  const context = await requireActiveOrganization();
+
+  if (!can(context.membership.role, "members:manage")) {
+    return {
+      status: "error",
+      message: "Apenas o proprietário pode transferir a propriedade.",
+    };
+  }
+
+  const parsed = transferOwnershipSchema.safeParse(
+    Object.fromEntries(formData),
+  );
+
+  if (!parsed.success) {
+    return { status: "error", message: "Membro inválido." };
+  }
+
+  const target = await prisma.membership.findFirst({
+    where: {
+      id: parsed.data.membershipId,
+      organizationId: context.organization.id,
+    },
+    select: {
+      id: true,
+      role: true,
+      userId: true,
+      user: { select: { email: true } },
+    },
+  });
+
+  if (!target) {
+    return { status: "error", message: "Membro não encontrado." };
+  }
+
+  if (target.id === context.membership.id) {
+    return {
+      status: "error",
+      message: "Escolha outro membro para receber a propriedade.",
+    };
+  }
+
+  if (target.role === "OWNER") {
+    return { status: "error", message: "Este membro já é proprietário." };
+  }
+
+  await prisma.$transaction([
+    prisma.membership.update({
+      where: { id: context.membership.id },
+      data: { role: "ADMIN" },
+    }),
+    prisma.membership.update({
+      where: { id: target.id },
+      data: { role: "OWNER" },
+    }),
+    prisma.auditLog.create({
+      data: {
+        organizationId: context.organization.id,
+        userId: context.user.id,
+        action: "member.ownership.transfer",
+        entity: "Membership",
+        entityId: target.id,
+        metadata: {
+          previousOwnerUserId: context.user.id,
+          newOwnerUserId: target.userId,
+          email: target.user.email,
+        },
+      },
+    }),
+  ]);
+
+  revalidatePath("/settings/members");
+
+  return {
+    status: "success",
+    message: "Propriedade transferida. Você agora é administrador.",
+  };
+}
+
+export async function revokeInvitationAction(
+  _previousState: ActionState,
+  formData: FormData,
+): Promise<ActionState> {
+  const context = await requireActiveOrganization();
+
+  if (!can(context.membership.role, "members:invite")) {
+    return {
+      status: "error",
+      message: "Seu papel não permite cancelar convites.",
+    };
+  }
+
+  const parsed = invitationActionSchema.safeParse(Object.fromEntries(formData));
+
+  if (!parsed.success) {
+    return { status: "error", message: "Convite inválido." };
+  }
+
+  const invitation = await prisma.invitation.findFirst({
+    where: {
+      id: parsed.data.invitationId,
+      organizationId: context.organization.id,
+    },
+    select: { id: true, email: true, status: true },
+  });
+
+  if (!invitation) {
+    return { status: "error", message: "Convite não encontrado." };
+  }
+
+  await prisma.$transaction([
+    prisma.invitation.update({
+      where: { id: invitation.id },
+      data: { status: "REVOKED" },
+    }),
+    prisma.auditLog.create({
+      data: {
+        organizationId: context.organization.id,
+        userId: context.user.id,
+        action: "member.invitation.revoke",
+        entity: "Invitation",
+        entityId: invitation.id,
+        metadata: { email: invitation.email },
+      },
+    }),
+  ]);
+
+  revalidatePath("/settings/members");
+
+  return { status: "success", message: "Convite cancelado." };
+}
+
+export async function resendInvitationAction(
+  _previousState: ActionState,
+  formData: FormData,
+): Promise<ActionState> {
+  const context = await requireActiveOrganization();
+
+  if (!can(context.membership.role, "members:invite")) {
+    return {
+      status: "error",
+      message: "Seu papel não permite reenviar convites.",
+    };
+  }
+
+  const parsed = invitationActionSchema.safeParse(Object.fromEntries(formData));
+
+  if (!parsed.success) {
+    return { status: "error", message: "Convite inválido." };
+  }
+
+  const invitation = await prisma.invitation.findFirst({
+    where: {
+      id: parsed.data.invitationId,
+      organizationId: context.organization.id,
+      status: { in: ["PENDING", "EXPIRED"] },
+    },
+    select: {
+      id: true,
+      email: true,
+      role: true,
+      status: true,
+    },
+  });
+
+  if (!invitation) {
+    return { status: "error", message: "Convite não encontrado." };
+  }
+
+  if (invitation.role === "ADMIN" && context.membership.role !== "OWNER") {
+    return {
+      status: "error",
+      message: "Apenas o proprietário pode reenviar convites de administrador.",
+    };
+  }
+
+  const token = generateToken();
+  const inviteUrl = new URL("/invitations/accept", env.NEXT_PUBLIC_APP_URL);
+  inviteUrl.searchParams.set("token", token);
+
+  await prisma.$transaction([
+    prisma.invitation.update({
+      where: { id: invitation.id },
+      data: {
+        tokenHash: hashToken(token),
+        status: "PENDING",
+        expiresAt: new Date(Date.now() + 7 * DAY),
+        acceptedAt: null,
+      },
+    }),
+    prisma.auditLog.create({
+      data: {
+        organizationId: context.organization.id,
+        userId: context.user.id,
+        action: "member.invitation.resend",
+        entity: "Invitation",
+        entityId: invitation.id,
+        metadata: { email: invitation.email, role: invitation.role },
+      },
+    }),
+  ]);
+
+  const inviterName = context.user.name ?? context.user.email ?? "Alguém";
+  const content = invitationEmail(
+    context.organization.name,
+    inviterName,
+    inviteUrl.toString(),
+  );
+  const { sent } = await sendEmail({ to: invitation.email, ...content });
+
+  if (!sent) {
+    console.info(`[organization] Link de convite: ${inviteUrl.toString()}`);
+  }
+
+  revalidatePath("/settings/members");
+
+  return {
+    status: "success",
+    message: `Convite reenviado para ${invitation.email}.`,
+  };
+}
+
+export async function archiveOrganizationAction(
+  _previousState: ActionState,
+  formData: FormData,
+): Promise<ActionState> {
+  const context = await requireActiveOrganization();
+
+  if (!can(context.membership.role, "organization:delete")) {
+    return {
+      status: "error",
+      message: "Apenas o proprietário pode arquivar a organização.",
+    };
+  }
+
+  const parsed = archiveOrganizationSchema.safeParse(
+    Object.fromEntries(formData),
+  );
+
+  if (!parsed.success) {
+    return { status: "error", message: "Confirme o nome da organização." };
+  }
+
+  if (parsed.data.confirmName !== context.organization.name) {
+    return {
+      status: "error",
+      message: "O nome digitado não corresponde ao nome da organização.",
+    };
+  }
+
+  await prisma.$transaction([
+    prisma.organization.update({
+      where: { id: context.organization.id },
+      data: { archivedAt: new Date() },
+    }),
+    prisma.auditLog.create({
+      data: {
+        organizationId: context.organization.id,
+        userId: context.user.id,
+        action: "organization.archive",
+        entity: "Organization",
+        entityId: context.organization.id,
+        metadata: { name: context.organization.name },
+      },
+    }),
+  ]);
+
+  await clearActiveOrganizationCookie();
+  revalidatePath("/dashboard");
+  redirect("/dashboard");
 }
 
 export async function acceptInvitationAction(

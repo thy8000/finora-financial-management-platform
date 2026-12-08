@@ -52,7 +52,7 @@ async function main() {
     create: {
       name: "Finora Demo",
       slug: ORGANIZATION_SLUG,
-      document: "12.345.678/0001-90",
+      document: "11.222.333/0001-81",
       email: "contato@finora.demo",
       phone: "(11) 99999-0000",
       timezone: "America/Sao_Paulo",
@@ -147,7 +147,7 @@ async function main() {
       name: "Studio Aurora",
       email: "contato@studioaurora.demo",
       phone: "(11) 98888-1111",
-      document: "98.765.432/0001-10",
+      document: "45.723.174/0001-10",
       city: "São Paulo",
       state: "SP",
       notes: "Cliente de exemplo criado pelo seed.",

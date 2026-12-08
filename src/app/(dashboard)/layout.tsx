@@ -5,6 +5,8 @@ import {
   LayoutDashboard,
   LogOut,
   Receipt,
+  ScrollText,
+  ShieldCheck,
   Users,
   Wallet,
 } from "lucide-react";
@@ -19,6 +21,8 @@ const activeNavigation = [
   { label: "Visão geral", href: "/dashboard", icon: LayoutDashboard },
   { label: "Organização", href: "/settings/organization", icon: Building2 },
   { label: "Membros", href: "/settings/members", icon: Users },
+  { label: "Segurança", href: "/settings/security", icon: ShieldCheck },
+  { label: "Auditoria", href: "/settings/audit", icon: ScrollText },
 ];
 
 const futureNavigation = [
