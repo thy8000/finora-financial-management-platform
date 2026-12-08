@@ -2,6 +2,7 @@ import Link from "next/link";
 import {
   BarChart3,
   Building2,
+  CreditCard,
   FileText,
   LayoutDashboard,
   LogOut,
@@ -29,6 +30,7 @@ const activeNavigation = [
   { label: "Cobranças", href: "/invoices", icon: FileText },
   { label: "Relatórios", href: "/reports", icon: BarChart3 },
   { label: "Organização", href: "/settings/organization", icon: Building2 },
+  { label: "Assinatura", href: "/settings/billing", icon: CreditCard },
   { label: "Membros", href: "/settings/members", icon: Users },
   { label: "Segurança", href: "/settings/security", icon: ShieldCheck },
   { label: "Auditoria", href: "/settings/audit", icon: ScrollText },

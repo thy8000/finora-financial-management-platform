@@ -109,6 +109,18 @@ integração é skipped.
   - cards, gráficos e filtro de período no dashboard;
   - relatórios, download CSV e abertura da versão de impressão/PDF.
 
+**Fase 6**
+
+- Limites e entitlements dos planos Free/Pro.
+- Mapeamento de status Stripe e sincronização de assinatura.
+- Teste de integração:
+  - Free bloqueia membros, clientes e transações nos limites;
+  - Pro libera os limites;
+  - sincronização de assinatura ativa e cancelada.
+- E2E:
+  - conta demo em Pro com uso e comparativo de planos;
+  - organização Free sem PDF e com CTA de upgrade.
+
 ## Requisitos dos testes E2E
 
 Os testes E2E de autenticação e do núcleo financeiro precisam de banco migrado e
@@ -121,7 +133,7 @@ npm run db:seed
 
 Quando `/api/health` responde `503`, os testes E2E são skipped.
 
-Cobertura atual: 82 testes unitários, 15 de integração e 21 E2E.
+Cobertura atual: 87 testes unitários, 18 de integração e 23 E2E.
 
 ## Casos críticos planejados
 

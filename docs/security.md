@@ -129,6 +129,18 @@ organização ativa.
 - Dados financeiros não são cacheados de forma compartilhada.
 - O PDF é produzido pelo navegador a partir de uma página autenticada.
 
+## Assinaturas e Stripe
+
+- `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET` e preço ficam apenas no servidor.
+- Checkout e portal exigem `billing:manage` (proprietário).
+- O upgrade não é liberado pelo redirecionamento de sucesso; só após webhook
+  verificado.
+- Webhook usa corpo bruto e `stripe.webhooks.constructEvent`.
+- `ProcessedWebhookEvent` garante idempotência por `provider + eventId`.
+- Status/plano são sincronizados com upsert; eventos desconhecidos são ignorados.
+- Limites de plano são validados no servidor em cada operação.
+- Relatórios avançados e PDF consultam o plano no servidor.
+
 ## Cabeçalhos HTTP
 
 `next.config.ts` aplica:

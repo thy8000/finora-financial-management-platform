@@ -8,6 +8,7 @@ import type {
 import { parseCivilDateInput, parseCivilDateInstant } from "@/lib/date";
 import { centsToDecimalString, parseAmountToCents } from "@/lib/money";
 import { prisma } from "@/lib/prisma";
+import { assertCanCreateTransaction } from "@/features/subscriptions/services";
 import { DomainError } from "@/server/errors";
 
 async function validateAccount({
@@ -106,6 +107,8 @@ export async function createTransactionForOrganization({
   userId: string;
   input: CreateTransactionInput;
 }) {
+  await assertCanCreateTransaction(organizationId);
+
   const amountCents = parseAmountToCents(input.amount);
 
   if (amountCents === null) {

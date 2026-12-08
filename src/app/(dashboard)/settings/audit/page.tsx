@@ -44,6 +44,7 @@ const ACTION_LABELS: Record<string, string> = {
   "invoice.pay": "Cobrança recebida",
   "invoice.cancel": "Cobrança cancelada",
   "payment.create": "Pagamento registrado",
+  "subscription.sync": "Assinatura sincronizada",
 };
 
 export default async function AuditSettingsPage() {

@@ -21,6 +21,8 @@ import {
 import { prisma } from "@/lib/prisma";
 import { slugify } from "@/lib/slug";
 import { generateToken, hashToken } from "@/lib/tokens";
+import { assertCanAddMember } from "@/features/subscriptions/services";
+import { DomainError } from "@/server/errors";
 import {
   clearActiveOrganizationCookie,
   requireActiveOrganization,
@@ -283,6 +285,15 @@ export async function inviteMemberAction(
       status: "error",
       message: "Já existe um convite pendente para este e-mail.",
     };
+  }
+
+  try {
+    await assertCanAddMember(context.organization.id);
+  } catch (error) {
+    if (error instanceof DomainError) {
+      return { status: "error", message: error.message };
+    }
+    throw error;
   }
 
   const token = generateToken();
@@ -795,6 +806,15 @@ export async function acceptInvitationAction(
   });
 
   if (!existingMembership) {
+    try {
+      await assertCanAddMember(invitation.organizationId);
+    } catch (error) {
+      if (error instanceof DomainError) {
+        return { status: "error", message: error.message };
+      }
+      throw error;
+    }
+
     await prisma.$transaction([
       prisma.membership.create({
         data: {

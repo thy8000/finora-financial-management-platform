@@ -14,6 +14,7 @@ import {
 import { centsToDecimalString, parseAmountToCents } from "@/lib/money";
 import { prisma } from "@/lib/prisma";
 import { DomainError } from "@/server/errors";
+import { assertCanCreateTransaction } from "@/features/subscriptions/services";
 
 function isSerializationFailure(error: unknown): boolean {
   return (
@@ -207,6 +208,8 @@ export async function registerPaymentForOrganization({
   const amountString = centsToDecimalString(amountCents);
   const paidAtDate = parseCivilDateInput(input.paidAt);
   const paidAtInstant = parseCivilDateInstant(input.paidAt);
+
+  await assertCanCreateTransaction(organizationId);
 
   const execute = () =>
     prisma.$transaction(

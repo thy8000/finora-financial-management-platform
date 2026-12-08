@@ -126,6 +126,13 @@ desconto`.
 Os limites ficam em uma camada central de entitlements e são validados no
 servidor. Não espalhar números de plano pelo código.
 
+- Membros: bloqueia convite/aceite acima do limite.
+- Clientes: bloqueia criação acima do limite (clientes não arquivados).
+- Transações: conta transações não canceladas do mês corrente, incluindo
+  recebimentos de cobrança.
+- Relatórios avançados e PDF consultam o plano no servidor.
+- Demo usa Pro de demonstração, sem cobrança Stripe.
+
 ## Assinatura do SaaS
 
 - A confirmação de plano vem de eventos Stripe verificados, não do
@@ -133,3 +140,6 @@ servidor. Não espalhar números de plano pelo código.
 - Eventos fora de ordem e reentregas são tratados de forma idempotente.
 - O status interno é um enum próprio, mapeado explicitamente a partir do
   Stripe.
+- `active` e `trialing` liberam Pro; os demais status voltam para Free.
+- `ProcessedWebhookEvent` registra cada evento por provider + eventId.
+- Checkout e portal exigem o papel de proprietário (`billing:manage`).

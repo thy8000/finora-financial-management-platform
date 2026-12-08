@@ -1,4 +1,5 @@
 import { Download, FileText, Printer } from "lucide-react";
+import Link from "next/link";
 
 import { buttonVariants } from "@/components/ui/button";
 import {
@@ -17,6 +18,8 @@ import {
 import { PeriodFilter } from "@/features/dashboard/components/period-filter";
 import { resolvePeriod } from "@/features/dashboard/period";
 import { getDashboardData } from "@/features/dashboard/services";
+import { AdvancedReportsUpgrade } from "@/features/reports/components/advanced-reports-upgrade";
+import { getOrganizationPlan } from "@/features/subscriptions/services";
 import { formatCurrency } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { requireActiveOrganization } from "@/server/organizations/active";
@@ -38,6 +41,8 @@ export default async function ReportsPage({ searchParams }: ReportsPageProps) {
     to: firstValue(params.to),
   });
   const data = await getDashboardData(organization.id, period);
+  const planInfo = await getOrganizationPlan(organization.id);
+  const isPro = planInfo.plan === "PRO";
 
   const totalExpenses = data.expensesByCategory.reduce(
     (total, category) => total + category.value,
@@ -75,15 +80,28 @@ export default async function ReportsPage({ searchParams }: ReportsPageProps) {
             <Download className="size-4" aria-hidden="true" />
             Exportar CSV
           </a>
-          <a
-            href={`/reports/print?${printQuery}`}
-            target="_blank"
-            rel="noreferrer"
-            className={cn(buttonVariants({ size: "lg" }), "h-10 gap-2")}
-          >
-            <Printer className="size-4" aria-hidden="true" />
-            Exportar PDF
-          </a>
+          {isPro ? (
+            <a
+              href={`/reports/print?${printQuery}`}
+              target="_blank"
+              rel="noreferrer"
+              className={cn(buttonVariants({ size: "lg" }), "h-10 gap-2")}
+            >
+              <Printer className="size-4" aria-hidden="true" />
+              Exportar PDF
+            </a>
+          ) : (
+            <Link
+              href="/settings/billing"
+              className={cn(
+                buttonVariants({ variant: "outline", size: "lg" }),
+                "h-10 gap-2",
+              )}
+            >
+              <Printer className="size-4" aria-hidden="true" />
+              PDF no Pro
+            </Link>
+          )}
         </div>
       </div>
 
@@ -127,25 +145,35 @@ export default async function ReportsPage({ searchParams }: ReportsPageProps) {
           </CardContent>
         </Card>
 
-        <Card>
-          <CardHeader>
-            <CardTitle className="text-base">Despesas por categoria</CardTitle>
-            <CardDescription>Somente despesas pagas.</CardDescription>
-          </CardHeader>
-          <CardContent>
-            <ExpenseCategoryChart data={data.expensesByCategory} />
-          </CardContent>
-        </Card>
+        {isPro ? (
+          <>
+            <Card>
+              <CardHeader>
+                <CardTitle className="text-base">
+                  Despesas por categoria
+                </CardTitle>
+                <CardDescription>Somente despesas pagas.</CardDescription>
+              </CardHeader>
+              <CardContent>
+                <ExpenseCategoryChart data={data.expensesByCategory} />
+              </CardContent>
+            </Card>
 
-        <Card>
-          <CardHeader>
-            <CardTitle className="text-base">Receitas por cliente</CardTitle>
-            <CardDescription>Somente receitas pagas.</CardDescription>
-          </CardHeader>
-          <CardContent>
-            <CustomerRevenueChart data={data.revenueByCustomer} />
-          </CardContent>
-        </Card>
+            <Card>
+              <CardHeader>
+                <CardTitle className="text-base">
+                  Receitas por cliente
+                </CardTitle>
+                <CardDescription>Somente receitas pagas.</CardDescription>
+              </CardHeader>
+              <CardContent>
+                <CustomerRevenueChart data={data.revenueByCustomer} />
+              </CardContent>
+            </Card>
+          </>
+        ) : (
+          <AdvancedReportsUpgrade />
+        )}
       </div>
 
       <Card>
@@ -201,105 +229,111 @@ export default async function ReportsPage({ searchParams }: ReportsPageProps) {
         </CardContent>
       </Card>
 
-      <div className="grid gap-4 lg:grid-cols-2">
-        <Card>
-          <CardHeader>
-            <CardTitle className="text-base">Despesas por categoria</CardTitle>
-            <CardDescription>
-              Participação no total de despesas pagas.
-            </CardDescription>
-          </CardHeader>
-          <CardContent>
-            {data.expensesByCategory.length === 0 ? (
-              <p className="text-sm text-muted-foreground">
-                Nenhuma despesa paga no período.
-              </p>
-            ) : (
-              <table className="w-full border-collapse text-left text-sm">
-                <thead>
-                  <tr className="border-b border-border text-xs text-muted-foreground">
-                    <th className="py-2">Categoria</th>
-                    <th className="py-2 text-right">Valor</th>
-                    <th className="py-2 text-right">%</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {data.expensesByCategory.map((category) => (
-                    <tr
-                      key={category.name}
-                      className="border-b border-border/60"
-                    >
-                      <td className="py-2">
-                        <span className="inline-flex items-center gap-2">
-                          <span
-                            className="size-2.5 rounded-full border border-black/10"
-                            style={{
-                              backgroundColor: category.color ?? "#94a3b8",
-                            }}
-                          />
-                          {category.name}
-                        </span>
-                      </td>
-                      <td className="py-2 text-right">
-                        {formatCurrency(category.value)}
-                      </td>
-                      <td className="py-2 text-right">
-                        {totalExpenses > 0
-                          ? `${((category.value / totalExpenses) * 100).toFixed(1)}%`
-                          : "0%"}
-                      </td>
+      {isPro ? (
+        <div className="grid gap-4 lg:grid-cols-2">
+          <Card>
+            <CardHeader>
+              <CardTitle className="text-base">
+                Despesas por categoria
+              </CardTitle>
+              <CardDescription>
+                Participação no total de despesas pagas.
+              </CardDescription>
+            </CardHeader>
+            <CardContent>
+              {data.expensesByCategory.length === 0 ? (
+                <p className="text-sm text-muted-foreground">
+                  Nenhuma despesa paga no período.
+                </p>
+              ) : (
+                <table className="w-full border-collapse text-left text-sm">
+                  <thead>
+                    <tr className="border-b border-border text-xs text-muted-foreground">
+                      <th className="py-2">Categoria</th>
+                      <th className="py-2 text-right">Valor</th>
+                      <th className="py-2 text-right">%</th>
                     </tr>
-                  ))}
-                </tbody>
-              </table>
-            )}
-          </CardContent>
-        </Card>
+                  </thead>
+                  <tbody>
+                    {data.expensesByCategory.map((category) => (
+                      <tr
+                        key={category.name}
+                        className="border-b border-border/60"
+                      >
+                        <td className="py-2">
+                          <span className="inline-flex items-center gap-2">
+                            <span
+                              className="size-2.5 rounded-full border border-black/10"
+                              style={{
+                                backgroundColor: category.color ?? "#94a3b8",
+                              }}
+                            />
+                            {category.name}
+                          </span>
+                        </td>
+                        <td className="py-2 text-right">
+                          {formatCurrency(category.value)}
+                        </td>
+                        <td className="py-2 text-right">
+                          {totalExpenses > 0
+                            ? `${((category.value / totalExpenses) * 100).toFixed(1)}%`
+                            : "0%"}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              )}
+            </CardContent>
+          </Card>
 
-        <Card>
-          <CardHeader>
-            <CardTitle className="text-base">Receitas por cliente</CardTitle>
-            <CardDescription>
-              Participação no total de receitas pagas.
-            </CardDescription>
-          </CardHeader>
-          <CardContent>
-            {data.revenueByCustomer.length === 0 ? (
-              <p className="text-sm text-muted-foreground">
-                Nenhuma receita paga no período.
-              </p>
-            ) : (
-              <table className="w-full border-collapse text-left text-sm">
-                <thead>
-                  <tr className="border-b border-border text-xs text-muted-foreground">
-                    <th className="py-2">Cliente</th>
-                    <th className="py-2 text-right">Valor</th>
-                    <th className="py-2 text-right">%</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {data.revenueByCustomer.map((customer) => (
-                    <tr
-                      key={customer.name}
-                      className="border-b border-border/60"
-                    >
-                      <td className="py-2">{customer.name}</td>
-                      <td className="py-2 text-right">
-                        {formatCurrency(customer.value)}
-                      </td>
-                      <td className="py-2 text-right">
-                        {totalRevenue > 0
-                          ? `${((customer.value / totalRevenue) * 100).toFixed(1)}%`
-                          : "0%"}
-                      </td>
+          <Card>
+            <CardHeader>
+              <CardTitle className="text-base">Receitas por cliente</CardTitle>
+              <CardDescription>
+                Participação no total de receitas pagas.
+              </CardDescription>
+            </CardHeader>
+            <CardContent>
+              {data.revenueByCustomer.length === 0 ? (
+                <p className="text-sm text-muted-foreground">
+                  Nenhuma receita paga no período.
+                </p>
+              ) : (
+                <table className="w-full border-collapse text-left text-sm">
+                  <thead>
+                    <tr className="border-b border-border text-xs text-muted-foreground">
+                      <th className="py-2">Cliente</th>
+                      <th className="py-2 text-right">Valor</th>
+                      <th className="py-2 text-right">%</th>
                     </tr>
-                  ))}
-                </tbody>
-              </table>
-            )}
-          </CardContent>
-        </Card>
-      </div>
+                  </thead>
+                  <tbody>
+                    {data.revenueByCustomer.map((customer) => (
+                      <tr
+                        key={customer.name}
+                        className="border-b border-border/60"
+                      >
+                        <td className="py-2">{customer.name}</td>
+                        <td className="py-2 text-right">
+                          {formatCurrency(customer.value)}
+                        </td>
+                        <td className="py-2 text-right">
+                          {totalRevenue > 0
+                            ? `${((customer.value / totalRevenue) * 100).toFixed(1)}%`
+                            : "0%"}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              )}
+            </CardContent>
+          </Card>
+        </div>
+      ) : (
+        <AdvancedReportsUpgrade />
+      )}
     </div>
   );
 }

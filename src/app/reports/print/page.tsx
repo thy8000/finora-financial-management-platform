@@ -1,10 +1,14 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 
 import { FinoraLogo } from "@/components/shared/finora-logo";
+import { buttonVariants } from "@/components/ui/button";
 import { resolvePeriod } from "@/features/dashboard/period";
 import { getDashboardData } from "@/features/dashboard/services";
 import { PrintButton } from "@/features/reports/components/print-button";
+import { getOrganizationPlan } from "@/features/subscriptions/services";
 import { formatCurrency, formatDate } from "@/lib/format";
+import { cn } from "@/lib/utils";
 import { requireActiveOrganization } from "@/server/organizations/active";
 
 export const metadata: Metadata = {
@@ -24,6 +28,29 @@ export default async function PrintReportPage({
   searchParams,
 }: PrintReportPageProps) {
   const { organization } = await requireActiveOrganization();
+  const planInfo = await getOrganizationPlan(organization.id);
+
+  if (!planInfo.limits.pdfExport) {
+    return (
+      <main className="mx-auto flex min-h-dvh max-w-xl flex-col items-center justify-center gap-4 bg-white p-8 text-center text-foreground">
+        <FinoraLogo />
+        <h1 className="text-2xl font-semibold tracking-tight">
+          Relatório em PDF é um recurso Pro
+        </h1>
+        <p className="text-sm text-muted-foreground">
+          Faça upgrade para exportar o relatório financeiro em PDF. O CSV
+          continua disponível no plano Free.
+        </p>
+        <Link
+          href="/settings/billing"
+          className={cn(buttonVariants({ size: "lg" }), "h-10")}
+        >
+          Ver planos
+        </Link>
+      </main>
+    );
+  }
+
   const params = await searchParams;
   const period = resolvePeriod({
     range: firstValue(params.range),

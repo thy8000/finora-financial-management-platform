@@ -76,6 +76,25 @@ async function main() {
     },
   });
 
+  // A organização de demonstração usa o plano Pro para exibir todos os recursos.
+  await prisma.subscription.upsert({
+    where: { organizationId: organization.id },
+    update: {
+      plan: "PRO",
+      status: "ACTIVE",
+      cancelAtPeriodEnd: false,
+      currentPeriodStart: new Date(),
+      currentPeriodEnd: addDays(new Date(), 365),
+    },
+    create: {
+      organizationId: organization.id,
+      plan: "PRO",
+      status: "ACTIVE",
+      currentPeriodStart: new Date(),
+      currentPeriodEnd: addDays(new Date(), 365),
+    },
+  });
+
   for (const category of DEFAULT_CATEGORIES) {
     await prisma.category.upsert({
       where: {

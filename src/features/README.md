@@ -24,11 +24,12 @@ features/<dominio>/
 - `invoices`: cobranças, itens, pagamentos parciais/totais e idempotência.
 - `dashboard`: cards, gráficos, períodos e indicadores realizados/previstos.
 - `reports`: fluxo mensal, tabelas, CSV e versão para impressão/PDF.
+- `subscriptions`: planos, entitlements, Checkout, portal, webhook e sincronização
+  Stripe.
 
 ## Planejados
 
-- `subscriptions`: Stripe, planos e entitlements.
-- `audit`: consulta e políticas de auditoria.
+- `audit`: políticas e consultas adicionais de auditoria.
 
 As pastas são criadas na medida em que cada fase é implementada, para não manter
 abstrações vazias.

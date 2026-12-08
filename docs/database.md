@@ -96,6 +96,12 @@ para uma evolução.
 - Pagamentos usam `SELECT FOR UPDATE` na invoice e isolamento `Serializable` para
   evitar concorrência.
 - `Invoice.amountPaid` é atualizado transacionalmente com o `Payment`.
+- `Subscription` é único por organização e guarda `plan`, `status`, IDs Stripe,
+  preço, período e cancelamento.
+- `ProcessedWebhookEvent` tem `@@unique([provider, externalEventId])` e status
+  `PROCESSING`/`PROCESSED`/`FAILED`.
+- Não houve migration nova na Fase 6: os modelos de assinatura e webhook já
+  existiam desde o schema inicial.
 
 ## Checks no banco
 

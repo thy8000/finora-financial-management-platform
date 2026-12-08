@@ -7,27 +7,27 @@ serviços. O projeto centraliza receitas, despesas, contas, clientes, cobranças
 relatórios em uma aplicação multi-tenant, com foco em consistência financeira e
 segurança.
 
-> **Status:** Fases 1–5 implementadas: fundação, autenticação/organizações,
-> núcleo financeiro, clientes/cobranças e dashboard/relatórios. A próxima etapa
-> é Stripe e planos.
+> **Status:** Fases 1–6 implementadas: fundação, autenticação/organizações,
+> núcleo financeiro, clientes/cobranças, dashboard/relatórios e
+> Stripe/planos. A próxima etapa é qualidade e lançamento.
 
 ## Stack
 
-| Camada              | Tecnologia                              |
-| ------------------- | --------------------------------------- |
-| Framework           | Next.js 16.5 (App Router)               |
-| Linguagem           | TypeScript 5.9 (strict)                 |
-| UI                  | Tailwind CSS 4.3 + shadcn/ui (Base UI)  |
-| Banco               | PostgreSQL 18                           |
-| ORM                 | Prisma 7.10 + `@prisma/adapter-pg`      |
-| Validação           | Zod 4                                   |
-| Formulários         | React Hook Form                         |
-| Dinheiro            | `Decimal` no banco + `decimal.js`       |
-| Autenticação        | Auth.js v5 + Prisma Adapter (JWT)       |
-| E-mail              | Resend (opcional em desenvolvimento)    |
-| Gráficos            | Recharts 3                              |
-| Testes              | Vitest 5 + Testing Library + Playwright |
-| Pagamentos (Fase 6) | Stripe                                  |
+| Camada       | Tecnologia                              |
+| ------------ | --------------------------------------- |
+| Framework    | Next.js 16.5 (App Router)               |
+| Linguagem    | TypeScript 5.9 (strict)                 |
+| UI           | Tailwind CSS 4.3 + shadcn/ui (Base UI)  |
+| Banco        | PostgreSQL 18                           |
+| ORM          | Prisma 7.10 + `@prisma/adapter-pg`      |
+| Validação    | Zod 4                                   |
+| Formulários  | React Hook Form                         |
+| Dinheiro     | `Decimal` no banco + `decimal.js`       |
+| Autenticação | Auth.js v5 + Prisma Adapter (JWT)       |
+| E-mail       | Resend (opcional em desenvolvimento)    |
+| Gráficos     | Recharts 3                              |
+| Testes       | Vitest 5 + Testing Library + Playwright |
+| Assinaturas  | Stripe 23                               |
 
 ## Requisitos
 
@@ -100,6 +100,18 @@ O seed cria uma organização com dados fictícios:
 E-mail: demo@finora.app
 Senha:  Finora123!
 ```
+
+A organização demo usa o plano **Pro de demonstração** (sem cobrança Stripe)
+para exibir relatórios avançados, PDF e limites ampliados.
+
+### Stripe em desenvolvimento
+
+O checkout e o portal ficam disponíveis quando `STRIPE_SECRET_KEY` e
+`STRIPE_PRICE_PRO_MONTHLY` estão configurados. O webhook deve apontar para
+`/api/webhooks/stripe` com o segredo em `STRIPE_WEBHOOK_SECRET`.
+
+Sem chaves Stripe, a página de assinatura continua exibindo plano, limites e uso,
+mas checkout/portal ficam desabilitados. A conta demo usa Pro de demonstração.
 
 ### E-mail em desenvolvimento
 
@@ -189,6 +201,20 @@ Se o banco não estiver acessível, o endpoint responde `503` com
 - Relatório imprimível em `/reports/print` para salvar em PDF pelo navegador.
 - Testes de agregação, filtros de período, CSV e E2E de dashboard/relatórios.
 
+## Funcionalidades da Fase 6
+
+- Planos Free e Pro com limites centralizados em `features/subscriptions/plans`.
+- Limites aplicados no servidor para membros, clientes e transações por mês.
+- Página `/settings/billing` com plano atual, status, uso e comparativo.
+- Checkout Stripe para upgrade e portal de cobrança para gerenciamento.
+- Checkout não libera recursos por redirecionamento: a confirmação vem do webhook.
+- Webhook Stripe com validação de assinatura, corpo bruto e idempotência.
+- Sincronização de status, plano, preço e período da assinatura.
+- `ProcessedWebhookEvent` impede processamento duplicado.
+- Cancelamento e alterações refletidos pelos eventos do Stripe.
+- Relatórios avançados e PDF restritos ao Pro; Free mantém relatórios básicos e CSV.
+- Conta demo em Pro de demonstração para portfólio.
+
 ## Scripts
 
 | Comando                    | Descrição                                 |
@@ -250,6 +276,8 @@ finora/
 │   │   ├── (auth)/          # login, cadastro, recuperação e reset
 │   │   ├── (dashboard)/     # dashboard, financeiro, clientes, cobranças e configurações
 │   │   ├── api/auth/        # Auth.js e verificação de e-mail
+│   │   ├── api/webhooks/    # Stripe
+│   │   ├── api/reports/     # exportação CSV
 │   │   ├── api/health/      # healthcheck do banco
 │   │   ├── invitations/     # aceite de convite
 │   │   ├── onboarding/      # criação da primeira organização
@@ -291,7 +319,7 @@ finora/
 - [x] **Fase 4 — Clientes e cobranças:** clientes, invoices, itens, pagamentos
       totais/parciais e idempotência.
 - [x] **Fase 5 — Dashboard e relatórios:** indicadores, gráficos, CSV e PDF.
-- [ ] **Fase 6 — Stripe e planos:** checkout, webhooks e entitlements.
+- [x] **Fase 6 — Stripe e planos:** checkout, webhooks e entitlements.
 - [ ] **Fase 7 — Qualidade e lançamento:** segurança, E2E, deploy e demo.
 
 ## Segurança

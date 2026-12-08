@@ -36,6 +36,7 @@ const serverEnvSchema = z.object({
 
   STRIPE_SECRET_KEY: optionalString,
   STRIPE_WEBHOOK_SECRET: optionalString,
+  STRIPE_PRICE_PRO_MONTHLY: optionalString,
 
   NEXT_PUBLIC_APP_URL: z.url().default("http://localhost:3000"),
 });

@@ -132,6 +132,19 @@ simples podem usar Prisma diretamente no serviço, sempre no servidor.
 - `/api/reports/export` gera CSV autenticado e tenant-scoped.
 - `/reports/print` é uma versão limpa para impressão/PDF do navegador.
 
+## Assinaturas e planos
+
+- `features/subscriptions/plans` centraliza limites Free/Pro.
+- `features/subscriptions/services` resolve plano, uso e valida limites no
+  servidor antes de criar membros, clientes e transações.
+- `features/subscriptions/actions` cria Checkout e Billing Portal do Stripe.
+- O Checkout apenas redireciona; a liberação do Pro depende do webhook.
+- `/api/webhooks/stripe` valida assinatura com corpo bruto, registra
+  `ProcessedWebhookEvent` e sincroniza a assinatura de forma idempotente.
+- `stripe-sync` mapeia status do Stripe para o enum interno e atualiza
+  plano, preço, período e cancelamento.
+- Relatórios avançados e PDF consultam o plano no servidor.
+
 ## Fluxo de uma operação privada
 
 1. Server Action recebe o comando.

@@ -6,6 +6,7 @@ import type {
   updateCustomerSchema,
 } from "@/features/customers/schemas";
 import { prisma } from "@/lib/prisma";
+import { assertCanAddCustomer } from "@/features/subscriptions/services";
 import { DomainError } from "@/server/errors";
 
 type CreateCustomerInput = z.infer<typeof createCustomerSchema>;
@@ -125,6 +126,8 @@ export async function createCustomerForOrganization({
   userId: string;
   input: CreateCustomerInput;
 }) {
+  await assertCanAddCustomer(organizationId);
+
   return prisma.$transaction(async (transaction) => {
     const customer = await transaction.customer.create({
       data: {
