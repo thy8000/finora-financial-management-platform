@@ -86,6 +86,10 @@ para uma evolução.
 - `Organization.archivedAt` remove a organização da lista de organizações ativas
   sem apagar dados financeiros.
 - CPF/CNPJ é validado no domínio antes de persistir.
+- Saldo de conta não é materializado: é derivado de saldo inicial + transações
+  `PAID` (receitas menos despesas).
+- `OVERDUE` não é persistido; é derivado de `PENDING` + `dueDate` no passado.
+- Cancelamento mantém `paidAt` e grava `cancelledAt`/`cancellationReason`.
 
 ## Checks no banco
 

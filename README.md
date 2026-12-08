@@ -7,8 +7,8 @@ serviços. O projeto centraliza receitas, despesas, contas, clientes, cobranças
 relatórios em uma aplicação multi-tenant, com foco em consistência financeira e
 segurança.
 
-> **Status:** Fase 2 — Banco e autenticação implementados. Falta executar o setup
-> do banco local (`npm run db:setup`), aplicar a migration e rodar o seed.
+> **Status:** Fases 1–3 implementadas: fundação, autenticação/organizações e
+> núcleo financeiro. A próxima etapa é clientes e cobranças.
 
 ## Stack
 
@@ -21,6 +21,7 @@ segurança.
 | ORM                 | Prisma 7.10 + `@prisma/adapter-pg`      |
 | Validação           | Zod 4                                   |
 | Formulários         | React Hook Form                         |
+| Dinheiro            | `Decimal` no banco + `decimal.js`       |
 | Autenticação        | Auth.js v5 + Prisma Adapter (JWT)       |
 | E-mail              | Resend (opcional em desenvolvimento)    |
 | Testes              | Vitest 5 + Testing Library + Playwright |
@@ -140,6 +141,22 @@ Se o banco não estiver acessível, o endpoint responde `503` com
 - Validação de CPF/CNPJ quando informado.
 - Seed com transações, contas, clientes e cobrança fictícios.
 
+## Funcionalidades da Fase 3
+
+- Contas financeiras com tipo, saldo inicial, ativação e arquivamento.
+- Saldo conciliável por conta: saldo inicial + receitas pagas − despesas pagas.
+- Categorias de receita e despesa, com cor, contagem de uso e arquivamento.
+- Criação, edição e detalhamento de receitas e despesas.
+- Status `PENDING`, `PAID` e `CANCELLED`; atraso derivado pelo vencimento.
+- Marcar como paga, cancelar com motivo e preservar histórico.
+- Regra de categoria compatível com o tipo da transação.
+- Filtros por período, tipo, status, conta, categoria e busca textual.
+- Paginação de 20 transações por página.
+- Resumo de receitas/despesas realizadas e previstas.
+- Valores monetários parseados em centavos e persistidos como `Decimal`.
+- Auditoria de contas, categorias e transações.
+- Testes de regras financeiras, saldo, categoria incompatível e cross-tenant.
+
 ## Scripts
 
 | Comando                    | Descrição                                 |
@@ -199,7 +216,7 @@ finora/
 ├── src/
 │   ├── app/                 # rotas (App Router)
 │   │   ├── (auth)/          # login, cadastro, recuperação e reset
-│   │   ├── (dashboard)/     # dashboard, organização, membros, segurança e auditoria
+│   │   ├── (dashboard)/     # dashboard, transações, contas, categorias, membros e configurações
 │   │   ├── api/auth/        # Auth.js e verificação de e-mail
 │   │   ├── api/health/      # healthcheck do banco
 │   │   ├── invitations/     # aceite de convite
@@ -237,7 +254,7 @@ finora/
       PostgreSQL, env validado, Vitest, Playwright, documentação.
 - [x] **Fase 2 — Banco e autenticação:** schema completo, Auth.js, cadastro,
       login, verificação de e-mail, reset, organizações, memberships, RBAC e seed.
-- [ ] **Fase 3 — Núcleo financeiro:** contas, categorias, transações, status,
+- [x] **Fase 3 — Núcleo financeiro:** contas, categorias, transações, status,
       cancelamento, filtros e auditoria.
 - [ ] **Fase 4 — Clientes e cobranças:** clientes, invoices, itens, pagamentos
       totais/parciais e idempotência.

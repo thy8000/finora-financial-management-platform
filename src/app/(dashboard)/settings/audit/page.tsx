@@ -24,6 +24,18 @@ const ACTION_LABELS: Record<string, string> = {
   "member.invitation.revoke": "Convite cancelado",
   "member.invitation.resend": "Convite reenviado",
   "auth.sessions.revoke": "Sessões encerradas",
+  "account.create": "Conta criada",
+  "account.update": "Conta atualizada",
+  "account.archive": "Conta arquivada",
+  "account.reactivate": "Conta reativada",
+  "category.create": "Categoria criada",
+  "category.update": "Categoria atualizada",
+  "category.archive": "Categoria arquivada",
+  "category.reactivate": "Categoria reativada",
+  "transaction.create": "Transação criada",
+  "transaction.update": "Transação atualizada",
+  "transaction.pay": "Transação marcada como paga",
+  "transaction.cancel": "Transação cancelada",
 };
 
 export default async function AuditSettingsPage() {

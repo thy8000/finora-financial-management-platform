@@ -2,11 +2,14 @@ import Link from "next/link";
 import {
   BarChart3,
   Building2,
+  FileText,
   LayoutDashboard,
   LogOut,
   Receipt,
   ScrollText,
   ShieldCheck,
+  Tags,
+  UserRound,
   Users,
   Wallet,
 } from "lucide-react";
@@ -19,6 +22,9 @@ import { requireActiveOrganization } from "@/server/organizations/active";
 
 const activeNavigation = [
   { label: "Visão geral", href: "/dashboard", icon: LayoutDashboard },
+  { label: "Transações", href: "/transactions", icon: Receipt },
+  { label: "Contas", href: "/accounts", icon: Wallet },
+  { label: "Categorias", href: "/categories", icon: Tags },
   { label: "Organização", href: "/settings/organization", icon: Building2 },
   { label: "Membros", href: "/settings/members", icon: Users },
   { label: "Segurança", href: "/settings/security", icon: ShieldCheck },
@@ -26,8 +32,8 @@ const activeNavigation = [
 ];
 
 const futureNavigation = [
-  { label: "Transações", icon: Receipt },
-  { label: "Contas", icon: Wallet },
+  { label: "Clientes", icon: UserRound },
+  { label: "Cobranças", icon: FileText },
   { label: "Relatórios", icon: BarChart3 },
 ];
 

@@ -90,6 +90,21 @@ simples podem usar Prisma diretamente no serviço, sempre no servidor.
 - Ações de organização, membros, convites e sessões registram `AuditLog` na
   mesma transação de banco quando aplicável.
 
+## Núcleo financeiro
+
+- `features/accounts`: services de conta, saldo conciliável e arquivamento.
+- `features/categories`: categorias por tipo, cor e uso.
+- `features/transactions`: schemas, services transacionais, queries com filtros e
+  components de formulário/status.
+- Server Actions validam sessão, organização, RBAC e Zod antes de chamar o
+  service.
+- Services validam regras de domínio e gravam a entidade + `AuditLog` na mesma
+  transação Prisma.
+- Dinheiro é parseado em centavos na borda e manipulado com `decimal.js`; nunca
+  com aritmética de ponto flutuante em `number`.
+- `getAccountsWithBalances` agrega apenas transações `PAID`.
+- Atraso é derivado em tempo de leitura, não persistido.
+
 ## Fluxo de uma operação privada
 
 1. Server Action recebe o comando.

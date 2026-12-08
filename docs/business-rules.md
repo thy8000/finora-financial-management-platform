@@ -15,6 +15,18 @@
 - Datas de vencimento são datas civis (`YYYY-MM-DD`), sem deslocamento de fuso.
 - Limites de dia/mês e horário de verão devem ter testes.
 
+## Implementação do núcleo financeiro
+
+- Saldo da conta = saldo inicial + receitas `PAID` − despesas `PAID`.
+- Transações `PENDING` e `CANCELLED` não entram no saldo realizado.
+- O status `PAID` exige `paidAt`; o banco também valida isso por constraint.
+- Cancelamento exige `cancelledAt`, preserva o histórico e pode registrar motivo.
+- Conta com transações pendentes não pode ser arquivada.
+- Categoria com transações não pode mudar de `INCOME` para `EXPENSE` ou
+  vice-versa.
+- Atraso é derivado de `PENDING` + `dueDate` anterior à data civil de São Paulo.
+- Valores são parseados em centavos na borda e persistidos como `Decimal(19,2)`.
+
 ## Receitas, despesas e saldo
 
 - Receita aumenta o saldo da conta quando efetivamente recebida.

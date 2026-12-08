@@ -16,13 +16,14 @@ features/<dominio>/
 - `auth`: schemas, Server Actions, formulários de login/cadastro/recuperação e
   banner de verificação.
 - `organizations`: criação/edição, convites, aceite, papéis e categorias padrão.
+- `accounts`: contas financeiras, saldo conciliável e arquivamento.
+- `categories`: categorias de receita/despesa, cor e arquivamento.
+- `transactions`: receitas, despesas, status, pagamento, cancelamento, filtros,
+  paginação e resumo.
 
 ## Planejados
 
-- `dashboard`: indicadores e relatórios.
-- `transactions`: receitas, despesas, filtros e cancelamento.
-- `accounts`: contas financeiras e saldos.
-- `categories`: categorias personalizadas.
+- `dashboard`: gráficos e indicadores mais avançados.
 - `customers`: clientes e histórico.
 - `invoices`: cobranças, itens e pagamentos.
 - `reports`: relatórios e exportações.

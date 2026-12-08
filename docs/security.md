@@ -82,9 +82,14 @@ Permissões explícitas, verificadas no servidor:
 
 - `transactions:read`, `transactions:create`, `transactions:update`,
   `transactions:cancel`
+- `accounts:manage`, `categories:manage`
 - `customers:manage`
 - `members:invite`, `members:manage`
 - `billing:manage`
+
+`MEMBER` pode ler e criar/editar transações, mas não cancelar. Apenas `OWNER` e
+`ADMIN` gerenciam contas e categorias. Toda operação financeira grava
+`AuditLog`.
 
 O serviço central de autorização valida também se o usuário pertence à
 organização ativa.

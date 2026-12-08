@@ -1,3 +1,5 @@
+import { randomUUID } from "node:crypto";
+
 import { PrismaPg } from "@prisma/adapter-pg";
 
 import { PrismaClient } from "../../../src/generated/prisma/client";
@@ -24,19 +26,68 @@ export async function isDatabaseAvailable(): Promise<boolean> {
   }
 }
 
+export async function createUser({
+  email,
+  name = "Usuário de teste",
+}: {
+  email: string;
+  name?: string;
+}) {
+  if (!prisma) {
+    throw new Error("Banco indisponível.");
+  }
+
+  return prisma.user.create({
+    data: { email, name },
+  });
+}
+
+export async function createOrganizationForUser({
+  userId,
+  name,
+  role = "OWNER",
+}: {
+  userId: string;
+  name: string;
+  role?: "OWNER" | "ADMIN" | "MEMBER";
+}) {
+  if (!prisma) {
+    throw new Error("Banco indisponível.");
+  }
+
+  const organization = await prisma.organization.create({
+    data: {
+      name,
+      slug: `test-${randomUUID().slice(0, 12)}`,
+    },
+  });
+
+  await prisma.membership.create({
+    data: { userId, organizationId: organization.id, role },
+  });
+
+  return organization;
+}
+
 export async function cleanupOrganizations(
   organizationIds: string[],
   userIds: string[] = [],
 ): Promise<void> {
-  if (!prisma || organizationIds.length === 0) {
+  if (!prisma) {
     return;
   }
 
-  const where = { organizationId: { in: organizationIds } };
+  const validOrganizationIds = organizationIds.filter(Boolean);
+
+  if (validOrganizationIds.length === 0) {
+    return;
+  }
+
+  const where = { organizationId: { in: validOrganizationIds } };
 
   await prisma.payment.deleteMany({ where });
   await prisma.invoiceItem.deleteMany({
-    where: { invoice: { organizationId: { in: organizationIds } } },
+    where: { invoice: { organizationId: { in: validOrganizationIds } } },
   });
   await prisma.invoice.deleteMany({ where });
   await prisma.transaction.deleteMany({ where });
@@ -46,10 +97,12 @@ export async function cleanupOrganizations(
   await prisma.auditLog.deleteMany({ where });
   await prisma.membership.deleteMany({ where });
   await prisma.organization.deleteMany({
-    where: { id: { in: organizationIds } },
+    where: { id: { in: validOrganizationIds } },
   });
 
-  if (userIds.length > 0) {
-    await prisma.user.deleteMany({ where: { id: { in: userIds } } });
+  const validUserIds = userIds.filter(Boolean);
+
+  if (validUserIds.length > 0) {
+    await prisma.user.deleteMany({ where: { id: { in: validUserIds } } });
   }
 }

@@ -63,16 +63,36 @@ integração é skipped.
   - encerramento de todas as sessões;
   - arquivamento da organização.
 
+**Fase 3**
+
+- Parse de valores em BRL para centavos e rejeição de formatos inválidos.
+- Datas civis sem deslocamento de fuso e cálculo de atraso.
+- Schemas de transação (valor, data, conta e status).
+- Testes de integração do núcleo financeiro:
+  - saldo só considera transações pagas;
+  - pendente não altera o saldo realizado;
+  - pagamento altera o saldo e o resumo;
+  - cancelamento preserva histórico e remove o valor do saldo;
+  - categoria incompatível é rejeitada;
+  - conta de outro tenant é rejeitada.
+- E2E:
+  - criação de conta financeira;
+  - criação de categoria;
+  - criação, pagamento, cancelamento e filtro de transação.
+
 ## Requisitos dos testes E2E
 
-Os testes de autenticação precisam de banco migrado e seed:
+Os testes E2E de autenticação e do núcleo financeiro precisam de banco migrado e
+seed:
 
 ```bash
 npm run db:migrate
 npm run db:seed
 ```
 
-Quando `/api/health` responde `503`, os testes E2E de autenticação são skipped.
+Quando `/api/health` responde `503`, os testes E2E são skipped.
+
+Cobertura atual: 65 testes unitários, 8 de integração e 18 E2E.
 
 ## Casos críticos planejados
 
