@@ -1,0 +1,109 @@
+# Segurança
+
+## Princípios
+
+- Autenticação e autorização são sempre verificadas no servidor.
+- Ocultar botões na UI não é autorização.
+- Toda consulta tenant-scoped filtra pelo `organizationId` autorizado.
+- O `organizationId` enviado pelo cliente não é prova de autorização.
+- Segredos existem apenas em variáveis server-side.
+- Operações financeiras e webhooks são idempotentes.
+
+## Variáveis de ambiente
+
+`src/config/env.ts` valida o ambiente com Zod no carregamento do servidor. O
+módulo importa `server-only` e falha rápido se algo obrigatório estiver ausente
+ou inválido.
+
+Nunca colocar segredos em `NEXT_PUBLIC_*`. A única variável pública prevista é
+`NEXT_PUBLIC_APP_URL` (e, na Fase 6, a publishable key do Stripe).
+
+## Autenticação
+
+- Auth.js v5 com Prisma Adapter e **sessões JWT** (ver ADR 004).
+- Senhas com bcrypt custo 12 e limite de 72 bytes validado no schema.
+- Tokens de verificação, reset e convite armazenados apenas como hash SHA-256,
+  com expiração e uso único.
+- Mensagens de login e recuperação não revelam se o e-mail existe.
+- Rate limiting em login, cadastro, recuperação, verificação e convites.
+- Cookies `HttpOnly`, `SameSite=Lax` e `Secure` em produção.
+- Revogação de sessões antigas via `tokenVersion` após troca de senha.
+- Google OAuth é opcional e só é habilitado quando as credenciais existem.
+
+O rate limiting atual é em memória (`src/server/rate-limit.ts`), adequado para
+desenvolvimento e instância única. Em produção com múltiplas instâncias, deve ser
+substituído por Redis/Upstash.
+
+## Organização ativa
+
+A organização ativa fica em um cookie `HttpOnly` (`finora_org`). O servidor
+sempre valida o cookie contra a tabela `memberships`; se o valor for inválido ou
+ausente, usa a primeira organização do usuário. O cookie nunca é usado como
+prova de autorização.
+
+## Convites
+
+- O convite é vinculado ao e-mail, à organização e a um papel.
+- O token é armazenado como hash, expira em 7 dias e só pode ser aceito uma vez.
+- O aceite exige que o usuário autenticado tenha o mesmo e-mail do convite.
+- A criação e o aceite geram `AuditLog`.
+
+## Auditoria
+
+`AuditLog` registra criação/edição da organização, convites, alteração de papéis
+e aceite de convite. O `metadata` não deve conter senhas, tokens ou dados
+pessoais desnecessários.
+
+## RBAC
+
+Papéis: `OWNER`, `ADMIN`, `MEMBER`.
+
+Permissões explícitas, verificadas no servidor:
+
+- `transactions:read`, `transactions:create`, `transactions:update`,
+  `transactions:cancel`
+- `customers:manage`
+- `members:invite`, `members:manage`
+- `billing:manage`
+
+O serviço central de autorização valida também se o usuário pertence à
+organização ativa.
+
+## Isolamento multi-tenant
+
+- Chaves estrangeiras compostas no banco.
+- Filtro por `organizationId` em toda query de negócio.
+- Testes explícitos de acesso cruzado entre organizações.
+- RLS do PostgreSQL pode ser adicionada como defesa extra, sem substituir a
+  autorização da aplicação.
+
+## Webhooks
+
+- Validar assinatura com o corpo bruto da requisição.
+- Registrar `ProcessedWebhookEvent` com unicidade por provider + event id.
+- Processar de forma idempotente, tolerando reentrega e eventos fora de ordem.
+- Responder com status apropriado e não vazar erros internos.
+
+## Cabeçalhos HTTP
+
+`next.config.ts` aplica:
+
+- `X-Content-Type-Options: nosniff`
+- `X-Frame-Options: DENY`
+- `Referrer-Policy: strict-origin-when-cross-origin`
+- `Permissions-Policy` restritiva
+
+CSP com nonce será avaliada na Fase 7, junto com logs e monitoramento.
+
+## LGPD
+
+- Coletar apenas dados necessários de clientes.
+- Validar CPF/CNPJ quando informado.
+- Não armazenar dados sensíveis em logs ou metadata de auditoria.
+- Definir política de retenção, backup e exclusão antes do lançamento.
+
+## Segredos no repositório
+
+`.env` é ignorado. `.env.example` contém apenas valores fictícios. A senha do
+banco de desenvolvimento em `scripts/setup-db.sql` é local e não deve ser
+reutilizada em nenhum ambiente real.

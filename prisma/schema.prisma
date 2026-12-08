@@ -1,0 +1,514 @@
+// Finora — schema de domínio
+//
+// Convenções:
+// - IDs UUID
+// - Dinheiro em Decimal(19,2)
+// - Datas civis (vencimento/competência) em @db.Date
+// - Instantes em timestamp UTC
+// - Tabelas em snake_case via @@map
+// - Toda entidade de negócio carrega organizationId
+
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+// ---------------------------------------------------------------------------
+// Enums
+// ---------------------------------------------------------------------------
+
+enum OrganizationRole {
+  OWNER
+  ADMIN
+  MEMBER
+}
+
+enum AuthTokenType {
+  EMAIL_VERIFICATION
+  PASSWORD_RESET
+}
+
+enum InvitationStatus {
+  PENDING
+  ACCEPTED
+  EXPIRED
+  REVOKED
+}
+
+enum FinancialAccountType {
+  CHECKING
+  SAVINGS
+  CASH
+  INVESTMENT
+  OTHER
+}
+
+enum CategoryType {
+  INCOME
+  EXPENSE
+}
+
+enum TransactionType {
+  INCOME
+  EXPENSE
+}
+
+enum TransactionStatus {
+  PENDING
+  PAID
+  CANCELLED
+}
+
+enum InvoiceStatus {
+  DRAFT
+  PENDING
+  PARTIALLY_PAID
+  PAID
+  OVERDUE
+  CANCELLED
+}
+
+enum PaymentMethod {
+  CASH
+  BANK_TRANSFER
+  PIX
+  CREDIT_CARD
+  DEBIT_CARD
+  BOLETO
+  OTHER
+}
+
+enum PlanTier {
+  FREE
+  PRO
+}
+
+enum SubscriptionStatus {
+  TRIALING
+  ACTIVE
+  PAST_DUE
+  CANCELED
+  INCOMPLETE
+  INCOMPLETE_EXPIRED
+  UNPAID
+  PAUSED
+}
+
+enum WebhookEventStatus {
+  PROCESSING
+  PROCESSED
+  FAILED
+}
+
+// ---------------------------------------------------------------------------
+// Identidade e autenticação (Auth.js + fluxos próprios)
+// ---------------------------------------------------------------------------
+
+model User {
+  id            String    @id @default(uuid()) @db.Uuid
+  name          String?
+  email         String    @unique
+  emailVerified DateTime?
+  image         String?
+  passwordHash  String?
+  tokenVersion  Int       @default(0)
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+
+  accounts        Account[]
+  sessions        Session[]
+  authTokens      AuthToken[]
+  memberships     Membership[]
+  invitationsSent Invitation[]  @relation("InvitationInvitedBy")
+  transactions    Transaction[] @relation("TransactionCreatedBy")
+  payments        Payment[]     @relation("PaymentCreatedBy")
+  auditLogs       AuditLog[]
+
+  @@map("users")
+}
+
+// Modelos exigidos pelo Prisma Adapter do Auth.js.
+model Account {
+  id                String  @id @default(uuid()) @db.Uuid
+  userId            String  @db.Uuid
+  type              String
+  provider          String
+  providerAccountId String
+  refresh_token     String? @db.Text
+  access_token      String? @db.Text
+  expires_at        Int?
+  token_type        String?
+  scope             String?
+  id_token          String? @db.Text
+  session_state     String?
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([provider, providerAccountId])
+  @@index([userId])
+  @@map("accounts")
+}
+
+model Session {
+  id           String   @id @default(uuid()) @db.Uuid
+  sessionToken String   @unique
+  userId       String   @db.Uuid
+  expires      DateTime
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@map("sessions")
+}
+
+model VerificationToken {
+  identifier String
+  token      String
+  expires    DateTime
+
+  @@unique([identifier, token])
+  @@map("verification_tokens")
+}
+
+// Tokens próprios para verificação de e-mail e recuperação de senha.
+// O valor em texto puro nunca é persistido: apenas o hash.
+model AuthToken {
+  id        String        @id @default(uuid()) @db.Uuid
+  userId    String        @db.Uuid
+  type      AuthTokenType
+  tokenHash String        @unique
+  expiresAt DateTime
+  usedAt    DateTime?
+  createdAt DateTime      @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, type])
+  @@map("auth_tokens")
+}
+
+// ---------------------------------------------------------------------------
+// Organização e membros
+// ---------------------------------------------------------------------------
+
+model Organization {
+  id         String    @id @default(uuid()) @db.Uuid
+  name       String
+  slug       String    @unique
+  document   String?
+  email      String?
+  phone      String?
+  timezone   String    @default("America/Sao_Paulo")
+  currency   String    @default("BRL")
+  createdAt  DateTime  @default(now())
+  updatedAt  DateTime  @updatedAt
+  archivedAt DateTime?
+
+  memberships       Membership[]
+  invitations       Invitation[]
+  financialAccounts FinancialAccount[]
+  categories        Category[]
+  transactions      Transaction[]
+  customers         Customer[]
+  invoices          Invoice[]
+  payments          Payment[]
+  subscription      Subscription?
+  auditLogs         AuditLog[]
+
+  @@map("organizations")
+}
+
+model Membership {
+  id             String           @id @default(uuid()) @db.Uuid
+  userId         String           @db.Uuid
+  organizationId String           @db.Uuid
+  role           OrganizationRole @default(MEMBER)
+  createdAt      DateTime         @default(now())
+  updatedAt      DateTime         @updatedAt
+
+  user         User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, organizationId])
+  @@index([organizationId, role])
+  @@map("memberships")
+}
+
+model Invitation {
+  id             String           @id @default(uuid()) @db.Uuid
+  organizationId String           @db.Uuid
+  email          String
+  role           OrganizationRole @default(MEMBER)
+  tokenHash      String           @unique
+  status         InvitationStatus @default(PENDING)
+  invitedById    String           @db.Uuid
+  expiresAt      DateTime
+  acceptedAt     DateTime?
+  createdAt      DateTime         @default(now())
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  invitedBy    User         @relation("InvitationInvitedBy", fields: [invitedById], references: [id], onDelete: Restrict)
+
+  @@index([organizationId, status])
+  @@index([email])
+  @@map("invitations")
+}
+
+// ---------------------------------------------------------------------------
+// Financeiro
+// ---------------------------------------------------------------------------
+
+model FinancialAccount {
+  id             String               @id @default(uuid()) @db.Uuid
+  organizationId String               @db.Uuid
+  name           String
+  type           FinancialAccountType
+  initialBalance Decimal              @default(0) @db.Decimal(19, 2)
+  currency       String               @default("BRL")
+  isActive       Boolean              @default(true)
+  archivedAt     DateTime?
+  createdAt      DateTime             @default(now())
+  updatedAt      DateTime             @updatedAt
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+
+  transactions Transaction[]
+  payments     Payment[]
+
+  @@unique([organizationId, id])
+  @@index([organizationId, isActive])
+  @@map("financial_accounts")
+}
+
+model Category {
+  id             String       @id @default(uuid()) @db.Uuid
+  organizationId String       @db.Uuid
+  name           String
+  type           CategoryType
+  color          String?
+  isDefault      Boolean      @default(false)
+  isActive       Boolean      @default(true)
+  archivedAt     DateTime?
+  createdAt      DateTime     @default(now())
+  updatedAt      DateTime     @updatedAt
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+
+  transactions Transaction[]
+
+  @@unique([organizationId, id])
+  @@unique([organizationId, name, type])
+  @@index([organizationId, type, isActive])
+  @@map("categories")
+}
+
+model Transaction {
+  id                 String            @id @default(uuid()) @db.Uuid
+  organizationId     String            @db.Uuid
+  financialAccountId String            @db.Uuid
+  categoryId         String?           @db.Uuid
+  customerId         String?           @db.Uuid
+  description        String
+  amount             Decimal           @db.Decimal(19, 2)
+  type               TransactionType
+  status             TransactionStatus @default(PENDING)
+  transactionDate    DateTime          @db.Date
+  dueDate            DateTime?         @db.Date
+  paidAt             DateTime?
+  createdById        String            @db.Uuid
+  cancelledAt        DateTime?
+  cancellationReason String?
+  createdAt          DateTime          @default(now())
+  updatedAt          DateTime          @updatedAt
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+
+  // A conta é obrigatória: a FK composta impede referência entre tenants.
+  financialAccount FinancialAccount @relation(fields: [organizationId, financialAccountId], references: [organizationId, id], onDelete: Restrict)
+
+  // Relações opcionais são validadas no domínio (categoria do tipo correto,
+  // cliente da mesma organização).
+  category Category? @relation(fields: [categoryId], references: [id], onDelete: SetNull)
+  customer Customer? @relation(fields: [customerId], references: [id], onDelete: SetNull)
+
+  createdBy User    @relation("TransactionCreatedBy", fields: [createdById], references: [id], onDelete: Restrict)
+  payment   Payment?
+
+  @@unique([organizationId, id])
+  @@index([organizationId, transactionDate])
+  @@index([organizationId, status])
+  @@index([organizationId, categoryId])
+  @@index([organizationId, financialAccountId])
+  @@index([organizationId, customerId])
+  @@map("transactions")
+}
+
+// ---------------------------------------------------------------------------
+// Comercial
+// ---------------------------------------------------------------------------
+
+model Customer {
+  id             String    @id @default(uuid()) @db.Uuid
+  organizationId String    @db.Uuid
+  name           String
+  email          String?
+  phone          String?
+  document       String?
+  street         String?
+  number         String?
+  complement     String?
+  district       String?
+  city           String?
+  state          String?
+  zipCode        String?
+  country        String    @default("BR")
+  notes          String?   @db.Text
+  archivedAt     DateTime?
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+
+  transactions Transaction[]
+  invoices     Invoice[]
+
+  @@unique([organizationId, id])
+  @@index([organizationId, name])
+  @@map("customers")
+}
+
+model Invoice {
+  id             String        @id @default(uuid()) @db.Uuid
+  organizationId String        @db.Uuid
+  customerId     String        @db.Uuid
+  number         String
+  description    String?
+  subtotal       Decimal       @db.Decimal(19, 2)
+  discount       Decimal       @default(0) @db.Decimal(19, 2)
+  total          Decimal       @db.Decimal(19, 2)
+  amountPaid     Decimal       @default(0) @db.Decimal(19, 2)
+  status         InvoiceStatus @default(DRAFT)
+  issueDate      DateTime      @db.Date
+  dueDate        DateTime      @db.Date
+  paidAt         DateTime?
+  cancelledAt    DateTime?
+  createdAt      DateTime      @default(now())
+  updatedAt      DateTime      @updatedAt
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+
+  customer Customer @relation(fields: [organizationId, customerId], references: [organizationId, id], onDelete: Restrict)
+
+  items    InvoiceItem[]
+  payments Payment[]
+
+  @@unique([organizationId, id])
+  @@unique([organizationId, number])
+  @@index([organizationId, dueDate])
+  @@index([organizationId, status])
+  @@map("invoices")
+}
+
+model InvoiceItem {
+  id          String  @id @default(uuid()) @db.Uuid
+  invoiceId   String  @db.Uuid
+  description String
+  quantity    Decimal @db.Decimal(12, 3)
+  unitPrice   Decimal @db.Decimal(19, 2)
+  total       Decimal @db.Decimal(19, 2)
+  sortOrder   Int     @default(0)
+  createdAt   DateTime @default(now())
+
+  invoice Invoice @relation(fields: [invoiceId], references: [id], onDelete: Cascade)
+
+  @@index([invoiceId])
+  @@map("invoice_items")
+}
+
+model Payment {
+  id                 String        @id @default(uuid()) @db.Uuid
+  organizationId     String        @db.Uuid
+  invoiceId          String        @db.Uuid
+  financialAccountId String?       @db.Uuid
+  transactionId      String?       @unique @db.Uuid
+  amount             Decimal       @db.Decimal(19, 2)
+  paidAt             DateTime
+  method             PaymentMethod
+  reference          String?
+  idempotencyKey     String?
+  createdById        String        @db.Uuid
+  createdAt          DateTime      @default(now())
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+
+  invoice Invoice @relation(fields: [organizationId, invoiceId], references: [organizationId, id], onDelete: Restrict)
+
+  financialAccount FinancialAccount? @relation(fields: [financialAccountId], references: [id], onDelete: SetNull)
+  transaction      Transaction?      @relation(fields: [transactionId], references: [id], onDelete: SetNull)
+  createdBy        User              @relation("PaymentCreatedBy", fields: [createdById], references: [id], onDelete: Restrict)
+
+  @@unique([organizationId, idempotencyKey])
+  @@index([organizationId, paidAt])
+  @@index([invoiceId])
+  @@map("payments")
+}
+
+// ---------------------------------------------------------------------------
+// SaaS, auditoria e idempotência
+// ---------------------------------------------------------------------------
+
+model Subscription {
+  id                   String             @id @default(uuid()) @db.Uuid
+  organizationId       String             @unique @db.Uuid
+  plan                 PlanTier           @default(FREE)
+  stripeCustomerId     String?
+  stripeSubscriptionId String?            @unique
+  stripePriceId        String?
+  status               SubscriptionStatus @default(INCOMPLETE)
+  currentPeriodStart   DateTime?
+  currentPeriodEnd     DateTime?
+  cancelAtPeriodEnd    Boolean            @default(false)
+  createdAt            DateTime           @default(now())
+  updatedAt            DateTime           @updatedAt
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  @@map("subscriptions")
+}
+
+model AuditLog {
+  id             String   @id @default(uuid()) @db.Uuid
+  organizationId String   @db.Uuid
+  userId         String?  @db.Uuid
+  action         String
+  entity         String
+  entityId       String?
+  metadata       Json?
+  createdAt      DateTime @default(now())
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+  user         User?        @relation(fields: [userId], references: [id], onDelete: SetNull)
+
+  @@index([organizationId, createdAt])
+  @@index([entity, entityId])
+  @@map("audit_logs")
+}
+
+model ProcessedWebhookEvent {
+  id              String             @id @default(uuid()) @db.Uuid
+  provider        String
+  externalEventId String
+  eventType       String
+  status          WebhookEventStatus @default(PROCESSING)
+  errorMessage    String?
+  processedAt     DateTime?
+  createdAt       DateTime           @default(now())
+
+  @@unique([provider, externalEventId])
+  @@index([provider, status])
+  @@map("processed_webhook_events")
+}

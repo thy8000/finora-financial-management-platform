@@ -1,0 +1,86 @@
+# Regras de negócio
+
+## Valores monetários
+
+- Persistir em `Decimal(19,2)`, nunca `float`.
+- O valor de uma transação é sempre positivo; `type` define entrada ou saída.
+- Cálculos no servidor usam `Prisma.Decimal` ou `decimal.js`.
+- Valores serializados para o cliente são strings.
+- Formatação para exibição fica centralizada em `src/lib/format.ts`.
+
+## Datas e timezone
+
+- Instantes são persistidos em UTC.
+- A timezone de apresentação inicial é `America/Sao_Paulo`.
+- Datas de vencimento são datas civis (`YYYY-MM-DD`), sem deslocamento de fuso.
+- Limites de dia/mês e horário de verão devem ter testes.
+
+## Receitas, despesas e saldo
+
+- Receita aumenta o saldo da conta quando efetivamente recebida.
+- Despesa reduz o saldo quando efetivamente paga.
+- Lançamentos `PENDING` não alteram o saldo realizado.
+- `OVERDUE` é derivado (`PENDING` + vencimento no passado); não é persistido sem
+  processo confiável de atualização.
+- Cancelamentos preservam histórico. Transações pagas não são apagadas
+  fisicamente.
+- O dashboard distingue realizado de previsto.
+
+## Cobranças e pagamentos
+
+- Uma cobrança pode ter vários pagamentos.
+- Pagamento parcial atualiza total pago e saldo restante.
+- A cobrança vira `PAID` quando o total recebido alcança o total devido.
+- Cada pagamento confirmado gera exatamente uma transação de receita
+  correspondente.
+- O total pago não ultrapassa o saldo devido, salvo regra explícita de
+  crédito/adiantamento.
+- Registrar pagamento, atualizar a cobrança e criar a transação ocorrem na mesma
+  transação de banco.
+- A operação possui chave de idempotência para impedir receita duplicada.
+
+## Transferências
+
+- Transferência entre contas da mesma organização não é receita nem despesa
+  consolidada.
+- Deve gerar saída/entrada vinculadas ou um registro de transferência com
+  consistência atômica.
+
+## Categorias
+
+- `INCOME` só pode ser usada em transação de receita.
+- `EXPENSE` só pode ser usada em transação de despesa.
+- Categorias podem ser arquivadas sem perder o histórico.
+
+## Organizações e membros
+
+- Um usuário pode pertencer a várias organizações com papéis diferentes.
+- O papel é sempre resolvido na organização ativa, nunca globalmente.
+- Membros não cancelam transações nem gerenciam assinatura.
+- Apenas o `OWNER` altera papéis e exclui a organização.
+- Um convite é vinculado ao e-mail, expira em 7 dias e só pode ser aceito uma
+  vez.
+- O aceite exige que o usuário autenticado tenha o mesmo e-mail do convite.
+- O papel do `OWNER` não pode ser alterado; administradores só podem convidar
+  membros, não outros administradores.
+
+## Limites de plano
+
+| Recurso        | Free    | Pro       |
+| -------------- | ------- | --------- |
+| Usuários       | 1       | 5         |
+| Clientes       | 20      | Ilimitado |
+| Transações     | 100/mês | Ilimitado |
+| Relatórios     | Básicos | Avançados |
+| Exportação PDF | Não     | Sim       |
+
+Os limites ficam em uma camada central de entitlements e são validados no
+servidor. Não espalhar números de plano pelo código.
+
+## Assinatura do SaaS
+
+- A confirmação de plano vem de eventos Stripe verificados, não do
+  redirecionamento de sucesso do Checkout.
+- Eventos fora de ordem e reentregas são tratados de forma idempotente.
+- O status interno é um enum próprio, mapeado explicitamente a partir do
+  Stripe.

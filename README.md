@@ -1,2 +1,247 @@
-# finora-financial-management-platform
-A modern SaaS financial management platform for small businesses, built with Next.js, TypeScript, Tailwind CSS, PostgreSQL, and Stripe. Designed to simplify financial operations, track transactions, manage invoices, and provide actionable insights.
+# Finora
+
+Plataforma SaaS de gestão financeira para pequenas empresas e prestadores de
+serviços. O projeto centraliza receitas, despesas, contas, clientes, cobranças e
+relatórios em uma aplicação multi-tenant, com foco em consistência financeira e
+segurança.
+
+> **Status:** Fase 2 — Banco e autenticação implementados. Falta executar o setup
+> do banco local (`npm run db:setup`), aplicar a migration e rodar o seed.
+
+## Stack
+
+| Camada              | Tecnologia                              |
+| ------------------- | --------------------------------------- |
+| Framework           | Next.js 16.5 (App Router)               |
+| Linguagem           | TypeScript 5.9 (strict)                 |
+| UI                  | Tailwind CSS 4.3 + shadcn/ui (Base UI)  |
+| Banco               | PostgreSQL 18                           |
+| ORM                 | Prisma 7.10 + `@prisma/adapter-pg`      |
+| Validação           | Zod 4                                   |
+| Formulários         | React Hook Form                         |
+| Autenticação        | Auth.js v5 + Prisma Adapter (JWT)       |
+| E-mail              | Resend (opcional em desenvolvimento)    |
+| Testes              | Vitest 5 + Testing Library + Playwright |
+| Pagamentos (Fase 6) | Stripe                                  |
+
+## Requisitos
+
+- **Node.js 24 LTS** (o Prisma 7 exige `>= 20.19`; o projeto fixa Node 24).
+- **npm 12**.
+- **PostgreSQL 18** local (ou uma connection string compatível).
+
+O repositório inclui `.nvmrc`:
+
+```bash
+nvm install 24
+nvm use 24
+```
+
+## Como executar
+
+```bash
+# 1. Dependências
+npm install
+
+# 2. Variáveis de ambiente
+cp .env.example .env
+# Gere um AUTH_SECRET:
+node -e "console.log(require('crypto').randomBytes(32).toString('base64'))"
+
+# 3. Banco local (pede a senha do usuário postgres)
+npm run db:setup
+
+# 4. Migration, seed e servidor
+npm run db:migrate
+npm run db:seed
+npm run dev
+```
+
+Acesse `http://localhost:3000`.
+
+> Em Linux/macOS, use `sh scripts/setup-db.sh` (ou o comando `psql -U postgres -h
+localhost -p 5432 -f scripts/setup-db.sql`). O script cria o role `finora`, o
+> banco `finora_dev` e concede `CREATEDB` para o banco sombra das migrations.
+
+### PowerShell bloqueando o npm
+
+Se aparecer o erro `npm.ps1 não pode ser carregado porque a execução de scripts
+foi desabilitada`, use o shim `.cmd`:
+
+```powershell
+npm.cmd run db:setup
+npm.cmd run db:migrate
+npm.cmd run db:seed
+npm.cmd run dev
+```
+
+Ou libere scripts assinados para o seu usuário:
+
+```powershell
+Set-ExecutionPolicy -Scope CurrentUser -ExecutionPolicy RemoteSigned
+```
+
+Também é possível rodar o SQL diretamente, sem npm:
+
+```powershell
+psql -U postgres -h localhost -p 5432 -f scripts/setup-db.sql
+```
+
+### Conta de demonstração
+
+O seed cria uma organização com dados fictícios:
+
+```text
+E-mail: demo@finora.app
+Senha:  Finora123!
+```
+
+### E-mail em desenvolvimento
+
+Sem `RESEND_API_KEY`, nenhum e-mail é enviado. Os links de verificação,
+recuperação de senha e convite são impressos no terminal do `npm run dev`.
+Para enviar de verdade, configure `RESEND_API_KEY` e `EMAIL_FROM`.
+
+### Verificar o banco
+
+```bash
+curl http://localhost:3000/api/health
+```
+
+Resposta esperada:
+
+```json
+{ "status": "ok", "database": "up", "timestamp": "..." }
+```
+
+Se o banco não estiver acessível, o endpoint responde `503` com
+`"database": "down"` — sem expor detalhes internos.
+
+## Funcionalidades da Fase 2
+
+- Cadastro com e-mail e senha (bcrypt, custo 12).
+- Login, logout e sessão JWT com invalidação por `tokenVersion`.
+- Verificação de e-mail com token de uso único (hash SHA-256 no banco).
+- Recuperação e redefinição de senha com expiração de 1 hora.
+- Criação de organização no onboarding, com categorias padrão.
+- Múltiplas organizações por usuário e troca de organização ativa.
+- Convite de membros por e-mail, com expiração de 7 dias.
+- Aceite de convite e criação de membership.
+- RBAC com papéis `OWNER`, `ADMIN` e `MEMBER`.
+- Edição dos dados da organização.
+- Listagem de membros e alteração de papéis pelo proprietário.
+- Rate limiting em login, cadastro, recuperação e convites.
+- Auditoria de criação/edição da organização, convites e papéis.
+- Seed com transações, contas, clientes e cobrança fictícios.
+
+## Scripts
+
+| Comando                 | Descrição                                 |
+| ----------------------- | ----------------------------------------- |
+| `npm run dev`           | Gera o cliente Prisma e inicia o Next.js  |
+| `npm run build`         | Gera o cliente e compila para produção    |
+| `npm run start`         | Sobe o build de produção                  |
+| `npm run lint`          | ESLint                                    |
+| `npm run lint:fix`      | ESLint com correção                       |
+| `npm run typecheck`     | Prisma generate + TypeScript              |
+| `npm run format`        | Prettier                                  |
+| `npm run format:check`  | Verifica formatação                       |
+| `npm test`              | Vitest (unitários e integração)           |
+| `npm run test:watch`    | Vitest em watch                           |
+| `npm run test:coverage` | Cobertura com V8                          |
+| `npm run test:e2e`      | Playwright (Chromium)                     |
+| `npm run db:generate`   | Gera o Prisma Client                      |
+| `npm run db:setup`      | Cria o banco local `finora_dev` (Windows) |
+| `npm run db:migrate`    | Cria/aplica migration de desenvolvimento  |
+| `npm run db:deploy`     | Aplica migrations em produção             |
+| `npm run db:seed`       | Popula o banco com dados fictícios        |
+| `npm run db:studio`     | Prisma Studio                             |
+
+Antes do primeiro `npm run test:e2e`:
+
+```bash
+npx playwright install chromium
+```
+
+Os testes E2E de autenticação exigem banco migrado e seed. Quando o
+`/api/health` responde `503`, eles são marcados como skipped.
+
+## Estrutura
+
+```text
+finora/
+├── prisma/                  # schema, migrations e seed
+├── scripts/                 # setup do banco local
+├── src/
+│   ├── app/                 # rotas (App Router)
+│   │   ├── (auth)/          # login, cadastro, recuperação e reset
+│   │   ├── (dashboard)/     # dashboard, organização e membros
+│   │   ├── api/auth/        # Auth.js e verificação de e-mail
+│   │   ├── api/health/      # healthcheck do banco
+│   │   ├── invitations/     # aceite de convite
+│   │   ├── onboarding/      # criação da primeira organização
+│   │   └── page.tsx         # landing page
+│   ├── components/
+│   │   ├── layout/          # header, footer
+│   │   ├── shared/          # formulários e marca
+│   │   └── ui/              # shadcn/ui
+│   ├── config/              # validação de env
+│   ├── features/            # auth, organizations e dashboard
+│   ├── lib/                 # prisma, password, tokens, slug, formatação
+│   ├── server/              # auth, permissões, organizações, e-mail
+│   └── generated/prisma/    # cliente gerado (não versionado)
+├── tests/
+│   ├── unit/                # lógica, RBAC, schemas e componentes
+│   ├── integration/         # banco e serviços
+│   └── e2e/                 # Playwright
+└── docs/                    # arquitetura, segurança, ADRs
+```
+
+## Documentação
+
+- [Arquitetura](docs/architecture.md)
+- [Banco de dados](docs/database.md)
+- [Segurança](docs/security.md)
+- [Regras de negócio](docs/business-rules.md)
+- [Testes](docs/testing.md)
+- [Decisões arquiteturais (ADRs)](docs/adr/)
+- [Planejamento técnico completo](docs/finora-planejamento-tecnico.md)
+
+## Roadmap
+
+- [x] **Fase 1 — Fundação:** Next.js, Tailwind, shadcn/ui, Prisma 7,
+      PostgreSQL, env validado, Vitest, Playwright, documentação.
+- [x] **Fase 2 — Banco e autenticação:** schema completo, Auth.js, cadastro,
+      login, verificação de e-mail, reset, organizações, memberships, RBAC e seed.
+- [ ] **Fase 3 — Núcleo financeiro:** contas, categorias, transações, status,
+      cancelamento, filtros e auditoria.
+- [ ] **Fase 4 — Clientes e cobranças:** clientes, invoices, itens, pagamentos
+      totais/parciais e idempotência.
+- [ ] **Fase 5 — Dashboard e relatórios:** indicadores, gráficos, CSV e PDF.
+- [ ] **Fase 6 — Stripe e planos:** checkout, webhooks e entitlements.
+- [ ] **Fase 7 — Qualidade e lançamento:** segurança, E2E, deploy e demo.
+
+## Segurança
+
+- Toda operação privada valida sessão, organização ativa, membership e permissão
+  **no servidor**.
+- O `organizationId` enviado pelo cliente nunca é prova de autorização.
+- Sessões JWT incluem `tokenVersion`; trocar a senha invalida sessões antigas.
+- Tokens de verificação, reset e convite são armazenados apenas como hash.
+- Valores monetários usam `Decimal`, nunca `float`.
+- Segredos ficam apenas em variáveis server-side.
+- Webhooks e operações financeiras devem ser idempotentes.
+
+Detalhes em [docs/security.md](docs/security.md).
+
+## Observação sobre `npm audit`
+
+O Prisma 7.10 depende de `@prisma/config`, que fixa `effect@3.20.0`. O advisory
+GHSA-7589-6fvf-x4pw (ReDoS no parser de schema) afeta apenas a CLI em
+desenvolvimento, não o runtime da aplicação. A correção disponível sugerida pelo
+`npm audit` é um downgrade para Prisma 6, portanto o risco foi aceito e
+documentado até o Prisma 8 estável.
+
+## Licença
+
+Consulte [LICENSE](LICENSE).
