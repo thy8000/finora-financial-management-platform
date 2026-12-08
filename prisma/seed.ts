@@ -48,7 +48,7 @@ async function main() {
 
   const organization = await prisma.organization.upsert({
     where: { slug: ORGANIZATION_SLUG },
-    update: { name: "Finora Demo" },
+    update: { name: "Finora Demo", invoiceSequence: 1 },
     create: {
       name: "Finora Demo",
       slug: ORGANIZATION_SLUG,
@@ -57,6 +57,7 @@ async function main() {
       phone: "(11) 99999-0000",
       timezone: "America/Sao_Paulo",
       currency: "BRL",
+      invoiceSequence: 1,
     },
   });
 

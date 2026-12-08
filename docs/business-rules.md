@@ -51,6 +51,22 @@
   transação de banco.
 - A operação possui chave de idempotência para impedir receita duplicada.
 
+### Implementação de cobranças
+
+- O número é sequencial por organização (`AAAA-0001`) e incrementado
+  atomicamente na criação.
+- `subtotal` é a soma de `quantidade × preço unitário`; `total = subtotal −
+desconto`.
+- Desconto não pode ultrapassar o subtotal; total deve ser maior que zero.
+- Uma cobrança nova nasce como `PENDING`.
+- Pagamento parcial muda para `PARTIALLY_PAID`; ao atingir o total, vira `PAID` e
+  recebe `paidAt`.
+- Pagamentos concorrentes são serializados com `SELECT FOR UPDATE` por cobrança e
+  isolamento `Serializable`.
+- `idempotencyKey` única por organização evita pagamento/receita duplicados.
+- Cada pagamento cria uma `Transaction` `INCOME`/`PAID` vinculada ao cliente.
+- Cobrança com qualquer pagamento não pode ser cancelada.
+
 ## Transferências
 
 - Transferência entre contas da mesma organização não é receita nem despesa

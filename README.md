@@ -7,8 +7,9 @@ serviços. O projeto centraliza receitas, despesas, contas, clientes, cobranças
 relatórios em uma aplicação multi-tenant, com foco em consistência financeira e
 segurança.
 
-> **Status:** Fases 1–3 implementadas: fundação, autenticação/organizações e
-> núcleo financeiro. A próxima etapa é clientes e cobranças.
+> **Status:** Fases 1–4 implementadas: fundação, autenticação/organizações,
+> núcleo financeiro e clientes/cobranças. A próxima etapa é dashboard e
+> relatórios.
 
 ## Stack
 
@@ -157,6 +158,22 @@ Se o banco não estiver acessível, o endpoint responde `503` com
 - Auditoria de contas, categorias e transações.
 - Testes de regras financeiras, saldo, categoria incompatível e cross-tenant.
 
+## Funcionalidades da Fase 4
+
+- Cadastro e edição de clientes com contato, endereço, CPF/CNPJ e arquivamento.
+- Busca de clientes e totais de faturado, recebido e pendente.
+- Histórico do cliente com cobranças e transações vinculadas.
+- Cobranças com número sequencial por organização, itens, quantidade, preço unitário e desconto.
+- Total calculado no servidor: subtotal dos itens − desconto.
+- Status `PENDING`, `PARTIALLY_PAID`, `PAID` e `CANCELLED`, com atraso derivado.
+- Pagamentos totais e parciais com conta financeira, forma de pagamento e referência.
+- Cada pagamento gera exatamente uma transação de receita paga.
+- Idempotência por chave de pagamento e bloqueio de cobrança já paga.
+- Concorrência serializada por cobrança com `SELECT FOR UPDATE` e isolamento `Serializable`.
+- Bloqueio de cancelamento de cobrança com pagamentos.
+- Resumo de emitido, recebido, pendente e atrasado.
+- Auditoria de clientes, cobranças e pagamentos.
+
 ## Scripts
 
 | Comando                    | Descrição                                 |
@@ -216,7 +233,7 @@ finora/
 ├── src/
 │   ├── app/                 # rotas (App Router)
 │   │   ├── (auth)/          # login, cadastro, recuperação e reset
-│   │   ├── (dashboard)/     # dashboard, transações, contas, categorias, membros e configurações
+│   │   ├── (dashboard)/     # dashboard, financeiro, clientes, cobranças e configurações
 │   │   ├── api/auth/        # Auth.js e verificação de e-mail
 │   │   ├── api/health/      # healthcheck do banco
 │   │   ├── invitations/     # aceite de convite
@@ -256,7 +273,7 @@ finora/
       login, verificação de e-mail, reset, organizações, memberships, RBAC e seed.
 - [x] **Fase 3 — Núcleo financeiro:** contas, categorias, transações, status,
       cancelamento, filtros e auditoria.
-- [ ] **Fase 4 — Clientes e cobranças:** clientes, invoices, itens, pagamentos
+- [x] **Fase 4 — Clientes e cobranças:** clientes, invoices, itens, pagamentos
       totais/parciais e idempotência.
 - [ ] **Fase 5 — Dashboard e relatórios:** indicadores, gráficos, CSV e PDF.
 - [ ] **Fase 6 — Stripe e planos:** checkout, webhooks e entitlements.

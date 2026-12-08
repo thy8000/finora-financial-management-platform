@@ -1,7 +1,9 @@
 import { describe, expect, it } from "vitest";
 
 import {
+  addDaysToCivilDate,
   formatCivilDate,
+  isInvoiceOverdue,
   isOverdue,
   parseCivilDateInput,
   parseCivilDateInstant,
@@ -41,5 +43,21 @@ describe("datas civis", () => {
     expect(isOverdue("CANCELLED", dueDate, "2026-12-04")).toBe(false);
     expect(isOverdue("PENDING", null, "2026-12-04")).toBe(false);
     expect(isOverdue("PENDING", dueDate, "2026-11-30")).toBe(false);
+  });
+
+  it("detecta cobrança atrasada pendente ou parcial", () => {
+    const dueDate = new Date("2026-12-01T00:00:00.000Z");
+
+    expect(isInvoiceOverdue("PENDING", dueDate, "2026-12-04")).toBe(true);
+    expect(isInvoiceOverdue("PARTIALLY_PAID", dueDate, "2026-12-04")).toBe(
+      true,
+    );
+    expect(isInvoiceOverdue("PAID", dueDate, "2026-12-04")).toBe(false);
+    expect(isInvoiceOverdue("CANCELLED", dueDate, "2026-12-04")).toBe(false);
+  });
+
+  it("adiciona dias em data civil", () => {
+    expect(addDaysToCivilDate("2026-12-01", 30)).toBe("2026-12-31");
+    expect(addDaysToCivilDate("2026-12-31", 1)).toBe("2027-01-01");
   });
 });

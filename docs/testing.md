@@ -80,6 +80,22 @@ integração é skipped.
   - criação de categoria;
   - criação, pagamento, cancelamento e filtro de transação.
 
+**Fase 4**
+
+- Schemas de cliente (CPF/CNPJ, UF, CEP), cobrança (itens, desconto, datas) e
+  pagamento.
+- Testes de integração de cobranças e pagamentos:
+  - cálculo de itens, subtotal, desconto e total;
+  - pagamento parcial e idempotência por chave;
+  - conclusão do pagamento e bloqueio de excesso;
+  - pagamentos concorrentes sem duplicar receita;
+  - bloqueio de cancelamento com pagamentos;
+  - cliente/conta de outro tenant rejeitados.
+- E2E:
+  - criação de cliente;
+  - criação de cobrança com item e desconto;
+  - pagamento parcial, pagamento total e histórico do cliente.
+
 ## Requisitos dos testes E2E
 
 Os testes E2E de autenticação e do núcleo financeiro precisam de banco migrado e
@@ -92,7 +108,7 @@ npm run db:seed
 
 Quando `/api/health` responde `503`, os testes E2E são skipped.
 
-Cobertura atual: 65 testes unitários, 8 de integração e 18 E2E.
+Cobertura atual: 76 testes unitários, 14 de integração e 19 E2E.
 
 ## Casos críticos planejados
 

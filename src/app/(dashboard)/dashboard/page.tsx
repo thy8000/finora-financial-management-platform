@@ -209,11 +209,11 @@ export default async function DashboardPage() {
             <ul className="space-y-2 text-sm text-muted-foreground">
               <li className="flex items-center gap-2">
                 <span className="size-1.5 rounded-full bg-primary" />
-                Clientes, cobranças e pagamentos parciais
+                Dashboard com gráficos e relatórios
               </li>
               <li className="flex items-center gap-2">
                 <span className="size-1.5 rounded-full bg-primary" />
-                Dashboard com gráficos e relatórios
+                Exportações CSV e PDF
               </li>
               <li className="flex items-center gap-2">
                 <span className="size-1.5 rounded-full bg-primary" />

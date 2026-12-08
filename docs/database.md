@@ -90,6 +90,12 @@ para uma evolução.
   `PAID` (receitas menos despesas).
 - `OVERDUE` não é persistido; é derivado de `PENDING` + `dueDate` no passado.
 - Cancelamento mantém `paidAt` e grava `cancelledAt`/`cancellationReason`.
+- `Organization.invoiceSequence` garante numeração sequencial por tenant.
+- `Payment` tem `@@unique([organizationId, idempotencyKey])` e
+  `transactionId` único.
+- Pagamentos usam `SELECT FOR UPDATE` na invoice e isolamento `Serializable` para
+  evitar concorrência.
+- `Invoice.amountPaid` é atualizado transacionalmente com o `Payment`.
 
 ## Checks no banco
 

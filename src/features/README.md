@@ -20,12 +20,12 @@ features/<dominio>/
 - `categories`: categorias de receita/despesa, cor e arquivamento.
 - `transactions`: receitas, despesas, status, pagamento, cancelamento, filtros,
   paginação e resumo.
+- `customers`: cadastro, totais, histórico e arquivamento.
+- `invoices`: cobranças, itens, pagamentos parciais/totais e idempotência.
 
 ## Planejados
 
 - `dashboard`: gráficos e indicadores mais avançados.
-- `customers`: clientes e histórico.
-- `invoices`: cobranças, itens e pagamentos.
 - `reports`: relatórios e exportações.
 - `subscriptions`: Stripe, planos e entitlements.
 - `audit`: consulta e políticas de auditoria.

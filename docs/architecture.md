@@ -105,6 +105,20 @@ simples podem usar Prisma diretamente no serviço, sempre no servidor.
 - `getAccountsWithBalances` agrega apenas transações `PAID`.
 - Atraso é derivado em tempo de leitura, não persistido.
 
+## Comercial e cobranças
+
+- `features/customers`: cadastro, totais por cliente e histórico de cobranças e
+  transações.
+- `features/invoices`: schemas, services transacionais, queries, formulário de
+  itens e registro de pagamentos.
+- O número da cobrança usa `Organization.invoiceSequence`, incrementado dentro da
+  transação.
+- Pagamentos usam `SELECT FOR UPDATE` por cobrança + `Serializable` para evitar
+  overpayment concorrente.
+- A chave de idempotência do pagamento é única por organização.
+- Pagamento, transação de receita, atualização da cobrança e auditoria ocorrem
+  na mesma transação de banco.
+
 ## Fluxo de uma operação privada
 
 1. Server Action recebe o comando.

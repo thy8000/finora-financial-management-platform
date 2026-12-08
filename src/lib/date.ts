@@ -35,12 +35,30 @@ export function toSaoPauloDateInputValue(value: Date): string {
   }).format(value);
 }
 
+export function addDaysToCivilDate(value: string, days: number): string {
+  const date = parseCivilDateInput(value);
+  date.setUTCDate(date.getUTCDate() + days);
+  return toCivilDateInputValue(date);
+}
+
 export function isOverdue(
   status: string,
   dueDate: Date | null,
   today = todayCivilDate(),
 ): boolean {
   if (status !== "PENDING" || !dueDate) {
+    return false;
+  }
+
+  return toCivilDateInputValue(dueDate) < today;
+}
+
+export function isInvoiceOverdue(
+  status: string,
+  dueDate: Date | null,
+  today = todayCivilDate(),
+): boolean {
+  if (!dueDate || (status !== "PENDING" && status !== "PARTIALLY_PAID")) {
     return false;
   }
 

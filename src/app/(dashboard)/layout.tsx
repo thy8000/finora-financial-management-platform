@@ -25,17 +25,15 @@ const activeNavigation = [
   { label: "Transações", href: "/transactions", icon: Receipt },
   { label: "Contas", href: "/accounts", icon: Wallet },
   { label: "Categorias", href: "/categories", icon: Tags },
+  { label: "Clientes", href: "/customers", icon: UserRound },
+  { label: "Cobranças", href: "/invoices", icon: FileText },
   { label: "Organização", href: "/settings/organization", icon: Building2 },
   { label: "Membros", href: "/settings/members", icon: Users },
   { label: "Segurança", href: "/settings/security", icon: ShieldCheck },
   { label: "Auditoria", href: "/settings/audit", icon: ScrollText },
 ];
 
-const futureNavigation = [
-  { label: "Clientes", icon: UserRound },
-  { label: "Cobranças", icon: FileText },
-  { label: "Relatórios", icon: BarChart3 },
-];
+const futureNavigation = [{ label: "Relatórios", icon: BarChart3 }];
 
 export default async function DashboardLayout({
   children,

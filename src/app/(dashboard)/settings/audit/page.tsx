@@ -36,6 +36,14 @@ const ACTION_LABELS: Record<string, string> = {
   "transaction.update": "Transação atualizada",
   "transaction.pay": "Transação marcada como paga",
   "transaction.cancel": "Transação cancelada",
+  "customer.create": "Cliente criado",
+  "customer.update": "Cliente atualizado",
+  "customer.archive": "Cliente arquivado",
+  "customer.reactivate": "Cliente reativado",
+  "invoice.create": "Cobrança criada",
+  "invoice.pay": "Cobrança recebida",
+  "invoice.cancel": "Cobrança cancelada",
+  "payment.create": "Pagamento registrado",
 };
 
 export default async function AuditSettingsPage() {

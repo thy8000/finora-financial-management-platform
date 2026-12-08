@@ -91,6 +91,18 @@ Permissões explícitas, verificadas no servidor:
 `ADMIN` gerenciam contas e categorias. Toda operação financeira grava
 `AuditLog`.
 
+## Cobranças e pagamentos
+
+- Pagamentos exigem organização, cobrança e conta autorizadas no servidor.
+- O valor não pode ultrapassar o saldo restante da cobrança.
+- `idempotencyKey` única por organização impede pagamento/receita duplicados.
+- A cobrança é bloqueada com `SELECT FOR UPDATE` e a transação usa isolamento
+  `Serializable`, evitando overpayment concorrente.
+- Pagamento, transação de receita, atualização da cobrança e auditoria são
+  atômicos.
+- Cobranças com pagamentos não podem ser canceladas.
+- CPF/CNPJ de clientes é validado quando informado.
+
 O serviço central de autorização valida também se o usuário pertence à
 organização ativa.
 
