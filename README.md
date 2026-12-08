@@ -7,9 +7,9 @@ serviços. O projeto centraliza receitas, despesas, contas, clientes, cobranças
 relatórios em uma aplicação multi-tenant, com foco em consistência financeira e
 segurança.
 
-> **Status:** Fases 1–4 implementadas: fundação, autenticação/organizações,
-> núcleo financeiro e clientes/cobranças. A próxima etapa é dashboard e
-> relatórios.
+> **Status:** Fases 1–5 implementadas: fundação, autenticação/organizações,
+> núcleo financeiro, clientes/cobranças e dashboard/relatórios. A próxima etapa
+> é Stripe e planos.
 
 ## Stack
 
@@ -25,6 +25,7 @@ segurança.
 | Dinheiro            | `Decimal` no banco + `decimal.js`       |
 | Autenticação        | Auth.js v5 + Prisma Adapter (JWT)       |
 | E-mail              | Resend (opcional em desenvolvimento)    |
+| Gráficos            | Recharts 3                              |
 | Testes              | Vitest 5 + Testing Library + Playwright |
 | Pagamentos (Fase 6) | Stripe                                  |
 
@@ -174,6 +175,20 @@ Se o banco não estiver acessível, o endpoint responde `503` com
 - Resumo de emitido, recebido, pendente e atrasado.
 - Auditoria de clientes, cobranças e pagamentos.
 
+## Funcionalidades da Fase 5
+
+- Dashboard com filtros de 7 dias, 30 dias, 3 meses, 6 meses e intervalo customizado.
+- Cards de saldo atual, receitas, despesas, resultado, contas a pagar e a receber.
+- Gráfico de receitas vs. despesas e evolução mensal do resultado.
+- Despesas por categoria e receitas por cliente com Recharts.
+- Distinção explícita entre realizado (pago) e previsto (pendente).
+- Últimos lançamentos, próximos vencimentos, transações atrasadas e cobranças atrasadas.
+- Página de relatórios com fluxo de caixa realizado/previsto por mês.
+- Tabelas de despesas por categoria e receitas por cliente com participação percentual.
+- Exportação CSV autenticada e isolada por organização.
+- Relatório imprimível em `/reports/print` para salvar em PDF pelo navegador.
+- Testes de agregação, filtros de período, CSV e E2E de dashboard/relatórios.
+
 ## Scripts
 
 | Comando                    | Descrição                                 |
@@ -275,7 +290,7 @@ finora/
       cancelamento, filtros e auditoria.
 - [x] **Fase 4 — Clientes e cobranças:** clientes, invoices, itens, pagamentos
       totais/parciais e idempotência.
-- [ ] **Fase 5 — Dashboard e relatórios:** indicadores, gráficos, CSV e PDF.
+- [x] **Fase 5 — Dashboard e relatórios:** indicadores, gráficos, CSV e PDF.
 - [ ] **Fase 6 — Stripe e planos:** checkout, webhooks e entitlements.
 - [ ] **Fase 7 — Qualidade e lançamento:** segurança, E2E, deploy e demo.
 

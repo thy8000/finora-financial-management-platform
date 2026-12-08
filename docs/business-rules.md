@@ -67,6 +67,20 @@ desconto`.
 - Cada pagamento cria uma `Transaction` `INCOME`/`PAID` vinculada ao cliente.
 - Cobrança com qualquer pagamento não pode ser cancelada.
 
+## Dashboard e relatórios
+
+- Realizado considera somente transações `PAID`.
+- Previsto considera transações `PENDING`.
+- O período do dashboard filtra transações por `transactionDate`.
+- “Contas a pagar” soma despesas pendentes da organização.
+- “Contas a receber” soma receitas pendentes + saldo restante de cobranças
+  abertas.
+- Atraso de transação: `PENDING` + `dueDate` anterior a hoje.
+- Atraso de cobrança: `PENDING`/`PARTIALLY_PAID` + `dueDate` anterior a hoje.
+- Exportação CSV inclui transações não canceladas do período e não mistura
+  tenants.
+- O PDF é gerado pela impressão do relatório limpo no navegador.
+
 ## Transferências
 
 - Transferência entre contas da mesma organização não é receita nem despesa

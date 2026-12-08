@@ -22,11 +22,11 @@ features/<dominio>/
   paginação e resumo.
 - `customers`: cadastro, totais, histórico e arquivamento.
 - `invoices`: cobranças, itens, pagamentos parciais/totais e idempotência.
+- `dashboard`: cards, gráficos, períodos e indicadores realizados/previstos.
+- `reports`: fluxo mensal, tabelas, CSV e versão para impressão/PDF.
 
 ## Planejados
 
-- `dashboard`: gráficos e indicadores mais avançados.
-- `reports`: relatórios e exportações.
 - `subscriptions`: Stripe, planos e entitlements.
 - `audit`: consulta e políticas de auditoria.
 

@@ -96,6 +96,19 @@ integração é skipped.
   - criação de cobrança com item e desconto;
   - pagamento parcial, pagamento total e histórico do cliente.
 
+**Fase 5**
+
+- Resolução de períodos (7/30/90/180 dias e customizado).
+- Escaping e geração de CSV com BOM e separador `;`.
+- Teste de integração do dashboard:
+  - saldo, realizados, resultado, a pagar e a receber;
+  - fluxo mensal realizado e previsto;
+  - despesas por categoria e receitas por cliente;
+  - transações e cobranças atrasadas.
+- E2E:
+  - cards, gráficos e filtro de período no dashboard;
+  - relatórios, download CSV e abertura da versão de impressão/PDF.
+
 ## Requisitos dos testes E2E
 
 Os testes E2E de autenticação e do núcleo financeiro precisam de banco migrado e
@@ -108,7 +121,7 @@ npm run db:seed
 
 Quando `/api/health` responde `503`, os testes E2E são skipped.
 
-Cobertura atual: 76 testes unitários, 14 de integração e 19 E2E.
+Cobertura atual: 82 testes unitários, 15 de integração e 21 E2E.
 
 ## Casos críticos planejados
 

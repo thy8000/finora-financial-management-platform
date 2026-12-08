@@ -119,6 +119,19 @@ simples podem usar Prisma diretamente no serviço, sempre no servidor.
 - Pagamento, transação de receita, atualização da cobrança e auditoria ocorrem
   na mesma transação de banco.
 
+## Dashboard e relatórios
+
+- `features/dashboard/period.ts` resolve períodos predefinidos e customizados.
+- `getDashboardData` agrega transações pagas/pendentes, contas, categorias,
+  clientes e cobranças em uma única leitura.
+- Gráficos são Client Components com Recharts e recebem apenas dados
+  serializáveis.
+- O dashboard distingue realizado e previsto e lista atrasos de transações e
+  cobranças.
+- `/reports` reutiliza a mesma agregação para tabelas e exportações.
+- `/api/reports/export` gera CSV autenticado e tenant-scoped.
+- `/reports/print` é uma versão limpa para impressão/PDF do navegador.
+
 ## Fluxo de uma operação privada
 
 1. Server Action recebe o comando.

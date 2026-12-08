@@ -121,6 +121,14 @@ organização ativa.
 - Processar de forma idempotente, tolerando reentrega e eventos fora de ordem.
 - Responder com status apropriado e não vazar erros internos.
 
+## Relatórios e exportações
+
+- A exportação CSV exige sessão e organização ativa; o tenant vem do servidor,
+  nunca de um `organizationId` na query.
+- O relatório imprimível também exige organização ativa.
+- Dados financeiros não são cacheados de forma compartilhada.
+- O PDF é produzido pelo navegador a partir de uma página autenticada.
+
 ## Cabeçalhos HTTP
 
 `next.config.ts` aplica:

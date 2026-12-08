@@ -27,13 +27,12 @@ const activeNavigation = [
   { label: "Categorias", href: "/categories", icon: Tags },
   { label: "Clientes", href: "/customers", icon: UserRound },
   { label: "Cobranças", href: "/invoices", icon: FileText },
+  { label: "Relatórios", href: "/reports", icon: BarChart3 },
   { label: "Organização", href: "/settings/organization", icon: Building2 },
   { label: "Membros", href: "/settings/members", icon: Users },
   { label: "Segurança", href: "/settings/security", icon: ShieldCheck },
   { label: "Auditoria", href: "/settings/audit", icon: ScrollText },
 ];
-
-const futureNavigation = [{ label: "Relatórios", icon: BarChart3 }];
 
 export default async function DashboardLayout({
   children,
@@ -84,20 +83,6 @@ export default async function DashboardLayout({
               <item.icon className="size-4" aria-hidden="true" />
               {item.label}
             </Link>
-          ))}
-
-          {futureNavigation.map((item) => (
-            <span
-              key={item.label}
-              className="flex shrink-0 cursor-not-allowed items-center gap-2 rounded-lg px-3 py-2 text-sm text-muted-foreground/50"
-              title="Disponível nas próximas fases"
-            >
-              <item.icon className="size-4" aria-hidden="true" />
-              {item.label}
-              <span className="ml-auto hidden rounded-full border border-border px-1.5 py-0.5 text-[10px] lg:inline">
-                em breve
-              </span>
-            </span>
           ))}
         </nav>
 
